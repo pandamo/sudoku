@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* ==================== 1. 主品牌与交互强调色 ==================== */
+  --color-light-primary: #78350F;
+  /* 主按钮背景、选中选项卡、选中单元格描边、高亮笔记徽章背景 */
+  --color-light-on-primary: #FFFFFF;
+  /* 主按钮文字、选中选项卡文字、高亮笔记徽章文字 */
+  --color-light-primary-container: #fffbe8;
+  /* 「进行中」徽章背景、当前可挑战关卡背景、选中单元格底色 */
+  --color-light-on-primary-container: #78350F;
+  /* 主容器内的文字与图标颜色 */
+
+  --color-accent: #D97706;
+  /* 主题强调色（设置色板基准色、笔记键盘选中边框） */
+  --color-accent-container: #faeae1;
+  /* 同数字高亮底色、笔记按键激活底色、新纪录徽章背景 */
+  --color-on-accent-container: #78350F;
+  /* 强调容器内的文字与图标颜色 */
+  --color-user-digit: #B45309;
+  /* 用户手动确认填入的棋盘数字颜色（区别于黑色固定题面） */
+
+  /* ==================== 2. 背景色（Surface Hierarchy） ==================== */
+  --bg-page: #FAF7F5;
+  /* 页面全局最底层背景色 */
+  --bg-card: #FFFFFF;
+  /* 卡片、棋盘单元格、键盘按键纯白背景色 */
+  --bg-surface-low: #F5F0EC;
+  /* 次级按钮、设置图标按钮、已通关关卡、双九宫格底座背景色 */
+  --bg-surface-container: #dcd4cd;
+  /* 棋盘外框、星级选项卡轨道背景色 */
+  --bg-peer-cell: #f8f4f1;
+  /* 选中单元格同行、同列、同九宫格的高亮底色（比棋盘外框浅） */
+  --bg-surface-high: #E7DFD9;
+  /* 高层级容器悬浮/按压态背景色 */
+
+  --color-light-secondary: #594A42;
+  /* 次级按钮/辅助元素强调色 */
+  --color-light-on-secondary: #FFFFFF;
+  /* 次级强调色上的文字 */
+  --color-light-secondary-container: #F3EAE6;
+  /* 次级容器背景 */
+  --color-light-on-secondary-container: #251819;
+  /* 次级容器文字 */
+
+  /* ==================== 3. 文字与基础轮廓色 ==================== */
+  --color-light-on-surface: #251819;
+  /* 主要标题、正文、棋盘题目固定数字颜色 */
+  --color-light-on-surface-variant: #594A42;
+  /* 副标题、次要说明文字、非高亮候选笔记数字、工具栏图标 */
+  --color-light-outline: #9C8A7E;
+  /* 聚焦环、强边框颜色 */
+  --color-light-outline-variant: #E4DDD7;
+  /* 卡片边框、单元格分割线、九宫格边框基础色 */
+
+  /* ==================== 4. 语义反馈色（成功 / 错误） ==================== */
+  --color-success: #15803D;
+  /* 成功状态色 */
+  --color-on-success: #FFFFFF;
+  /* 成功状态文字 */
+  --color-error: #BA1A1A;
+  /* 冲突单元格选中描边色 */
+  --color-on-error: #FFFFFF;
+  /* 错误状态上的文字 */
+  --color-error-container: #FFDAD6;
+  /* 冲突单元格错误高亮底色 */
+  --color-on-error-container: #93000A;
+  /* 冲突单元格数字颜色 */
+
+  /* ==================== 5. 边框定义（线宽与分级边框色） ==================== */
+  --border-width-thin: 1px;
+  /* 常规边框与分割线宽度 */
+  --border-width-thick: 2px;
+  /* 当前关卡、选中单元格强调边框宽度 */
+
+  --border-color-default: color-mix(in srgb, var(--color-light-outline-variant) 60%, transparent);
+  /* 卡片、按钮、状态胶囊常规边框 */
+  --border-color-block: color-mix(in srgb, var(--color-light-outline-variant) 80%, transparent);
+  /* 棋盘 3×3 九宫格区块边框 */
+  --border-color-cell: color-mix(in srgb, var(--color-light-outline-variant) 50%, transparent);
+  /* 棋盘单元格内部分割线 */
+  --border-color-divider: color-mix(in srgb, var(--color-light-outline-variant) 40%, transparent);
+  /* 底部工具栏顶部分割线 */
+  --border-color-disabled: color-mix(in srgb, var(--color-light-outline-variant) 30%, transparent);
+  /* 禁用按键弱化边框 */
+  --border-color-swatch: rgba(0, 0, 0, 0.15);
+  /* 设置弹窗预设色块外圈描边 */
+
+  /* ==================== 6. 圆角大小规范 ==================== */
+  --radius-sm: 6px;
+  /* 双九宫格数字按键圆角 */
+  --radius-cell: 8px;
+  /* 棋盘选中单元格内描边圆角 */
+  --radius-base: 10px;
+  /* 3×3 九宫格区块、工具栏按钮默认圆角 */
+  --radius-md: 12px;
+  /* 棋盘外框、关卡网格项、键盘底座、色卡按钮圆角 */
+  --radius-lg: 16px;
+  /* 通关弹窗用时卡片圆角 */
+  --radius-xl: 20px;
+  /* 首页主卡片、操作控制区、弹窗大圆角 */
+  --radius-full: 9999px;
+  /* 胶囊按钮、星级选项卡、头像/图标圆形按钮 */
+
+  /* ==================== 7. 阴影定义 ==================== */
+  --shadow-card: 0 8px 24px -4px rgba(37, 24, 25, 0.08);
+  /* 首页卡片、棋盘、底部控制区阴影 */
+  --shadow-modal: 0 16px 40px -8px rgba(37, 24, 25, 0.22);
+  /* 设置弹窗、通关弹窗阴影 */
+}
+
+@layer base {
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-page);
+    color: var(--color-light-on-surface);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+
+}
+
+.max-w-md {
+  max-width: 34rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-selected-ring {
+  border-radius: var(--radius-cell);
+}
+
+.cell-note-digit {
+  font-size: max(1.2vw, 10px);
+}
+
+.cell-confirmed-digit {
+  font-size: max(2vw, 18px);
+}
+
+.cell-note-grid {
+  padding: 0.2vw;
+}
+
+
+
+.tabular-nums {
+  display: flex;
+  align-items: center;
+}
