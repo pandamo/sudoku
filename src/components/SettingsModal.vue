@@ -1,4 +1,5 @@
 <script setup>
+import { computed } from 'vue';
 import AppIcon from './AppIcon.vue';
 
 const props = defineProps({
@@ -24,11 +25,27 @@ const presets = [
   { label: '海蓝', deg: 195 },
   { label: '靛紫', deg: 265 },
 ];
+
+const cardStyle = computed(() => {
+  const deg = props.hueRotate || 0;
+  return deg ? { filter: `hue-rotate(${deg}deg)` } : {};
+});
 </script>
 
 <template>
-  <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center p-lg bg-light-on-surface/40 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="settings-title" @click.self="emit('close')">
-    <div class="w-full max-w-sm bg-light-surface-container-lowest rounded-xl p-lg border border-border-default shadow-modal flex flex-col gap-lg">
+  <Teleport to="body">
+    <div
+      v-if="open"
+      class="fixed inset-0 z-50 flex items-center justify-center p-lg bg-light-on-surface/40 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-title"
+      @click.self="emit('close')"
+    >
+      <div
+        class="w-full max-w-sm bg-light-surface-container-lowest rounded-xl p-lg border border-border-default shadow-modal flex flex-col gap-lg"
+        :style="cardStyle"
+      >
       <header class="flex items-center justify-between">
         <div class="flex flex-col gap-0.5">
           <h2 id="settings-title" class="font-title text-title-md text-light-on-surface">界面样式设置</h2>
@@ -94,4 +111,5 @@ const presets = [
       </footer>
     </div>
   </div>
+  </Teleport>
 </template>

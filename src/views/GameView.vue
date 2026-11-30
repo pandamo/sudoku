@@ -467,6 +467,7 @@ onBeforeUnmount(() => {
       :level="victoryMeta.level"
       :elapsed-seconds="victoryMeta.elapsedSeconds"
       :result="victoryMeta.result"
+      :hue-rotate="props.store.state.settings.hueRotate"
       @next="handleVictoryNext"
       @home="handleVictoryHome"
     />
