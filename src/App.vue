@@ -43,7 +43,7 @@ function handleRestartGame() {
 
 <template>
   <div
-    class="min-h-screen w-full bg-light-surface text-light-on-surface relative"
+    class="min-h-[100dvh] w-full bg-light-surface text-light-on-surface relative"
     :style="hueRotateStyle"
   >
     <HomeView

@@ -24,12 +24,15 @@ const heroInfo = computed(() => {
       g.mode === 'random'
         ? `随机关 · ${'★'.repeat(g.star)}`
         : `关卡模式 · ${'★'.repeat(g.star)}(${g.level})`;
-    const meta = `用时 ${formatTime(g.elapsedSeconds)} · 进度 ${computeGameProgress(g)}%`;
+    const time = formatTime(g.elapsedSeconds);
+    const progress = computeGameProgress(g);
     return {
       hasActive: true,
       badge: '进行中',
       title,
-      meta,
+      time,
+      progress,
+      meta: `${time} · ${progress}%`,
       buttonText: '继续',
     };
   }
@@ -38,6 +41,8 @@ const heroInfo = computed(() => {
     hasActive: false,
     badge: '待挑战',
     title: `关卡模式 · ${'★'.repeat(rec.star)}(${rec.level})`,
+    time: '',
+    progress: 0,
     meta: '按星级递进解锁 · 点击立即开始',
     buttonText: '开始挑战',
   };
@@ -110,7 +115,7 @@ function handleRandomClick() {
 </script>
 
 <template>
-  <div class="min-h-screen w-full max-w-md mx-auto px-lg py-lg flex flex-col justify-between gap-lg">
+  <div class="min-h-[100dvh] w-full max-w-md mx-auto px-lg py-md flex flex-col justify-between gap-md">
     <!-- Top Header -->
     <header class="flex items-center justify-between gap-md">
       <div class="flex flex-col gap-xs">
@@ -130,10 +135,10 @@ function handleRandomClick() {
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 flex flex-col gap-lg">
+    <main class="flex-1 flex flex-col justify-start gap-md">
       <!-- Continue Current / Next Recommended Game Card -->
       <article
-        class="bg-light-surface-container-lowest rounded-xl p-lg border border-border-default shadow-card flex flex-col gap-md"
+        class="bg-light-surface-container-lowest rounded-xl p-md border border-border-default shadow-card flex flex-col gap-sm"
       >
         <div class="flex flex-col gap-xs">
           <span
@@ -145,7 +150,21 @@ function handleRandomClick() {
           <h2 class="font-title text-title-md text-light-on-surface mt-xs">
             {{ heroInfo.title }}
           </h2>
-          <p class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
+          <div
+            v-if="heroInfo.hasActive"
+            class="font-mono text-mono-md text-light-on-surface-variant tabular-nums flex items-center gap-xs"
+          >
+            <span class="inline-flex items-center gap-1" title="用时" aria-label="用时">
+              <AppIcon name="timer" size-class="w-4 h-4 text-light-on-surface-variant" />
+              <span>{{ heroInfo.time }}</span>
+            </span>
+            <span class="opacity-40">·</span>
+            <span class="inline-flex items-center gap-1" title="进度" aria-label="进度">
+              <AppIcon name="chart-pie" size-class="w-4 h-4 text-light-on-surface-variant" />
+              <span>{{ heroInfo.progress }}%</span>
+            </span>
+          </div>
+          <p v-else class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">
             {{ heroInfo.meta }}
           </p>
         </div>

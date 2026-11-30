@@ -401,7 +401,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-screen w-full max-w-md mx-auto px-lg py-md flex flex-col justify-between gap-md">
+  <div class="min-h-[100dvh] w-full max-w-md mx-auto px-lg py-sm flex flex-col justify-between gap-sm">
     <!-- Minimal Top HUD -->
     <header class="flex items-center justify-between gap-sm pt-xs">
       <span
@@ -420,9 +420,10 @@ onBeforeUnmount(() => {
     </header>
 
     <!-- Primary Focal Point: Elevated 9x9 Sudoku Board -->
-    <main class="flex-1 flex flex-col justify-center">
+    <main class="flex-1 flex flex-col justify-center items-center min-h-0">
       <SudokuBoard
         v-if="values.length"
+        class="w-full max-w-[min(100%,calc(100dvh-290px))]"
         :givens="game ? game.givens : values"
         :values="values"
         :notes="notes"
@@ -435,7 +436,7 @@ onBeforeUnmount(() => {
     <!-- Floating Modular Control Dock -->
     <section
       aria-label="操作控制区"
-      class="bg-light-surface-container-lowest rounded-xl p-md border border-border-default shadow-card flex flex-col gap-md"
+      class="bg-light-surface-container-lowest rounded-xl p-sm border border-border-default shadow-card flex flex-col gap-sm"
     >
       <DualKeypad
         :remaining-counts="remainingCounts"

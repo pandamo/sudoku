@@ -75,6 +75,40 @@ defineProps({
     <circle cx="12" cy="14" r="8" />
   </svg>
 
+  <!-- Chart Pie / Progress -->
+  <svg
+    v-else-if="name === 'chart-pie' || name === 'pie-chart' || name === 'progress'"
+    :class="sizeClass"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55 0-.997.454-.997 1.002V12z" />
+    <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+  </svg>
+
+  <!-- Circle Percent -->
+  <svg
+    v-else-if="name === 'circle-percent' || name === 'percent'"
+    :class="sizeClass"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="10" />
+    <path d="m15 9-6 6" />
+    <path d="M9 9h.01" />
+    <path d="M15 15h.01" />
+  </svg>
+
   <!-- Undo -->
   <svg
     v-else-if="name === 'undo'"
