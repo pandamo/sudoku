@@ -58,17 +58,16 @@ function loadFromActiveGame() {
 }
 
 watch(
-  () => game.value?.id,
-  (newId, oldId) => {
-    if (game.value && newId && newId !== oldId) {
+  () => game.value?.updatedAt,
+  (newVal, oldVal) => {
+    // Only reset local editing buffers if a brand new game was loaded (e.g. restart or next level)
+    if (game.value && newVal !== oldVal && values.value.length === 0) {
       loadFromActiveGame();
     }
   }
 );
 
 loadFromActiveGame();
-
-const MAX_UNDO_STEPS = 150;
 
 function syncToStore() {
   if (victoryOpen.value) return;
@@ -83,9 +82,6 @@ function makeSnapshot() {
 }
 
 function pushHistory() {
-  if (undoStack.value.length >= MAX_UNDO_STEPS) {
-    undoStack.value.shift();
-  }
   undoStack.value.push(makeSnapshot());
   redoStack.value = [];
 }
@@ -198,7 +194,7 @@ function handlePressNormal(n) {
     const valid = getValidCandidates(values.value, r, c);
     const current = values.value[r][c];
 
-    if (current !== n && (!valid.has(n) || remainingCounts.value[n] <= 0)) return;
+    if (current !== n && !valid.has(n)) return;
 
     pushHistory();
     if (current === n) {
@@ -289,16 +285,16 @@ function handleGoHome() {
   emit('go-home');
 }
 
-async function handleVictoryNext() {
+function handleVictoryNext() {
   const meta = victoryMeta.value;
   if (meta.mode === 'random') {
-    await props.store.startRandomLevel(meta.star);
+    props.store.startRandomLevel(meta.star);
   } else if (meta.level < 9) {
     props.store.startFixedLevel(meta.star, meta.level + 1);
   } else if (meta.star < 5) {
     props.store.startFixedLevel(meta.star + 1, 1);
   } else {
-    await props.store.startRandomLevel(meta.star);
+    props.store.startRandomLevel(meta.star);
   }
   loadFromActiveGame();
 }
@@ -372,10 +368,6 @@ function handleVisibilityChange() {
   }
 }
 
-function handlePageHide() {
-  syncToStore();
-}
-
 function handleBackgroundClick(e) {
   if (props.isPaused || victoryOpen.value) return;
   if (!(e.target instanceof Element)) return;
@@ -392,19 +384,20 @@ function handleBackgroundClick(e) {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);
-  window.addEventListener('pagehide', handlePageHide);
   document.addEventListener('click', handleBackgroundClick);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   timerId = window.setInterval(() => {
     if (!props.isPaused && !victoryOpen.value && !document.hidden && game.value) {
       secondsElapsed.value += 1;
+      if (secondsElapsed.value % 5 === 0) {
+        syncToStore();
+      }
     }
   }, 1000);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown);
-  window.removeEventListener('pagehide', handlePageHide);
   document.removeEventListener('click', handleBackgroundClick);
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   if (timerId !== null) window.clearInterval(timerId);
@@ -446,6 +439,6 @@ onBeforeUnmount(() => {
       <GameToolbar :can-undo="undoStack.length > 0" :can-redo="redoStack.length > 0" @undo="handleUndo" @redo="handleRedo" @hint="handleHint" @settings="emit('open-settings')" @home="handleGoHome" />
     </section>
 
-    <VictoryModal :open="victoryOpen" :mode="victoryMeta.mode" :star="victoryMeta.star" :level="victoryMeta.level" :elapsed-seconds="victoryMeta.elapsedSeconds" :result="victoryMeta.result" @next="handleVictoryNext" @home="handleVictoryHome" />
+    <VictoryModal :open="victoryOpen" :mode="victoryMeta.mode" :star="victoryMeta.star" :level="victoryMeta.level" :elapsed-seconds="victoryMeta.elapsedSeconds" :result="victoryMeta.result" :hue-rotate="props.store.state.settings.hueRotate" @next="handleVictoryNext" @home="handleVictoryHome" />
   </div>
 </template>

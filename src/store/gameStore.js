@@ -198,7 +198,13 @@ export function createGameStore(customStorage = null) {
 
   const state = reactive(initial);
 
+  let huePersistTimer = null;
+
   function persist() {
+    if (huePersistTimer !== null) {
+      clearTimeout(huePersistTimer);
+      huePersistTimer = null;
+    }
     if (!storage) return;
     try {
       storage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -210,7 +216,13 @@ export function createGameStore(customStorage = null) {
   function setHueRotate(deg) {
     const normalized = ((Number(deg) || 0) % 360 + 360) % 360;
     state.settings.hueRotate = normalized;
-    persist();
+    if (huePersistTimer !== null) {
+      clearTimeout(huePersistTimer);
+    }
+    huePersistTimer = setTimeout(() => {
+      huePersistTimer = null;
+      persist();
+    }, 300);
   }
 
   function isLevelUnlocked(star, level) {

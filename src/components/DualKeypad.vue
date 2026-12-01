@@ -52,7 +52,7 @@ function hasNote(n) {
 
 function triggerHaptic() {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-    navigator.vibrate(15);
+    navigator.vibrate(10);
   }
 }
 

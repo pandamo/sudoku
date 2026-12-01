@@ -91,63 +91,29 @@ const boardBlocks = computed(() => {
 <template>
   <section aria-label="数独棋盘" class="bg-light-surface-container p-xs rounded-md border border-border-default shadow-card">
     <div id="sudoku-board" class="grid grid-cols-3 gap-xs" role="grid" aria-label="9乘9数独网格">
-      <div
-        v-for="(block, bIdx) in boardBlocks"
-        :key="`block-${bIdx}`"
-        class="grid grid-cols-3 bg-light-surface-container-lowest rounded overflow-hidden border border-border-block"
-      >
-        <button
-          v-for="cell in block"
-          :key="`cell-${cell.r}-${cell.c}`"
-          type="button"
-          role="gridcell"
-          :data-row="cell.r"
-          :data-col="cell.c"
-          :aria-selected="cell.isSelected"
-          :aria-label="`第${cell.r + 1}行第${cell.c + 1}列${cell.val ? '，数字' + cell.val : '，空格'}`"
-          class="aspect-square w-full flex items-center justify-center relative select-none transition-colors duration-tap-feedback focus-visible:outline-none"
-          :class="[
-            cell.bgClass,
-            cell.dc < 2 ? 'border-r border-border-cell' : '',
-            cell.dr < 2 ? 'border-b border-border-cell' : '',
-          ]"
-          @click="emit('select-cell', { r: cell.r, c: cell.c })"
-        >
+      <div v-for="(block, bIdx) in boardBlocks" :key="`block-${bIdx}`" class="grid grid-cols-3 bg-light-surface-container-lowest rounded-sm overflow-hidden border border-border-block">
+        <button v-for="cell in block" :key="`cell-${cell.r}-${cell.c}`" type="button" role="gridcell" :data-row="cell.r" :data-col="cell.c" :aria-selected="cell.isSelected" :aria-label="`第${cell.r + 1}行第${cell.c + 1}列${cell.val ? '，数字' + cell.val : '，空格'}`" class="aspect-square w-full flex items-center justify-center relative select-none transition-colors duration-tap-feedback focus-visible:outline-none" :class="[
+          cell.bgClass,
+          cell.dc < 2 ? 'border-r border-border-cell' : '',
+          cell.dr < 2 ? 'border-b border-border-cell' : '',
+        ]" @click="emit('select-cell', { r: cell.r, c: cell.c })">
           <!-- Rounded inset border overlay so cell background fills square corners without white gaps -->
-          <span
-            v-if="cell.isSelected"
-            class="pointer-events-none absolute inset-0 cell-selected-ring rounded-cell ring-2 ring-inset ring-light-primary"
-            aria-hidden="true"
-          />
+          <span v-if="cell.isSelected" class="pointer-events-none absolute inset-0 cell-selected-ring rounded-cell ring-1 ring-inset ring-light-primary" aria-hidden="true" />
 
           <!-- Confirmed digit -->
-          <span
-            v-if="cell.val !== 0"
-            class="font-headline cell-confirmed-digit font-bold leading-none tabular-nums relative z-10"
-            :class="cell.isGiven ? 'text-light-on-surface' : 'text-user-digit'"
-          >
+          <span v-if="cell.val !== 0" class="font-headline cell-confirmed-digit font-bold leading-none tabular-nums relative z-10" :class="cell.isGiven ? 'text-light-on-surface' : 'text-user-digit'">
             {{ cell.val }}
           </span>
 
           <!-- 3x3 candidate notes -->
-          <div
-            v-else-if="cell.hasNotes"
-            class="cell-note-grid grid grid-cols-3 grid-rows-3 w-full h-full p-[2px] place-items-center relative z-10"
-          >
-            <span
-              v-for="n in 9"
-              :key="n"
-              class="font-mono cell-note-digit font-normal leading-none flex items-center justify-center"
-              :class="
-                (cell.notesMask & (1 << n)) !== 0
-                  ? activeHighlightDigit === n
-                    ? 'text-light-primary cell-note-digit-active'
-                    : 'text-light-on-surface-variant'
-                  : 'text-transparent'
-              "
-            >
-              {{ (cell.notesMask & (1 << n)) !== 0 ? (activeHighlightDigit === n ? CIRCLED_DIGITS[n - 1] : n) : '' }}
-            </span>
+          <div v-else-if="cell.hasNotes" class="cell-note-grid grid grid-cols-3 grid-rows-3 w-full h-full p-[2px] place-items-center relative z-10">
+            <span v-for="n in 9" :key="n" class="font-mono cell-note-digit font-normal leading-none flex items-center justify-center" :class="(cell.notesMask & (1 << n)) !== 0
+              ? activeHighlightDigit === n
+                ? 'text-light-primary cell-note-digit-active'
+                : 'text-light-on-surface-variant'
+              : 'text-transparent'
+              ">
+              {{ (cell.notesMask & (1 << n)) !== 0 ? (activeHighlightDigit === n ? CIRCLED_DIGITS[n - 1] : n) : '' }} </span>
           </div>
         </button>
       </div>
