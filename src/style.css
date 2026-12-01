@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'GoogleSansFlex-number';
+  src: url(data:font/woff2;base64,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) format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* ==================== 1. 主品牌与交互强调色 ==================== */
   --color-light-primary: #aa7663;
@@ -91,7 +99,7 @@
   /* ==================== 6. 圆角大小规范 ==================== */
   --radius-sm: 6px;
   /* 双九宫格数字按键圆角 */
-  --radius-cell: 8px;
+  --radius-cell: 6px;
   /* 棋盘选中单元格内描边圆角 */
   --radius-base: 10px;
   /* 3×3 九宫格区块、工具栏按钮默认圆角 */
@@ -138,15 +146,16 @@
 }
 
 .cell-note-digit {
+  font-family: 'GoogleSansFlex-number', system-ui, sans-serif;
   font-size: max(1.2vw, 10px);
 }
 
 .cell-note-digit-active {
-  font-size: 20px;
-  margin-top: -3px;
+  font-size: max(1.8vw, 15px);
 }
 
 .cell-confirmed-digit {
+  font-family: 'GoogleSansFlex-number', system-ui, sans-serif;
   font-size: max(2vw, 18px);
 }
 

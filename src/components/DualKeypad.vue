@@ -28,6 +28,8 @@ const props = defineProps({
 
 const emit = defineEmits(['press-normal', 'press-note']);
 
+const CIRCLED_DIGITS = ['➊', '➋', '➌', '➍', '➎', '➏', '➐', '➑', '➒'];
+
 function isNormalEnabled(n) {
   if (props.isEditableSelected) {
     const canPlace = props.validCandidates ? props.validCandidates.has(n) : true;
@@ -47,6 +49,22 @@ function isNoteEnabled(n) {
 function hasNote(n) {
   return props.isEditableSelected && props.selectedCellNotes.includes(n);
 }
+
+function triggerHaptic() {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    navigator.vibrate(15);
+  }
+}
+
+function handlePressNormal(n) {
+  triggerHaptic();
+  emit('press-normal', n);
+}
+
+function handlePressNote(n) {
+  triggerHaptic();
+  emit('press-note', n);
+}
 </script>
 
 <template>
@@ -60,7 +78,7 @@ function hasNote(n) {
             : (isEditableSelected && selectedCellValue === n) || (!isEditableSelected && activeHighlightDigit === n)
               ? 'bg-light-primary-container border-light-primary text-light-on-primary-container active:scale-95 shadow-sm'
               : 'bg-light-surface-container-lowest border-border-default text-light-on-surface hover:bg-light-surface-container active:scale-95',
-        ]" @click="emit('press-normal', n)">
+        ]" @click="handlePressNormal(n)">
           <span class="font-headline text-headline-md leading-none tabular-nums">{{ n }}</span>
         </button>
       </div>
@@ -75,12 +93,8 @@ function hasNote(n) {
             : hasNote(n)
               ? 'bg-accent-container/80 border-accent/60 text-on-accent-container active:scale-95'
               : 'bg-light-surface-container-lowest border-border-default text-on-accent-container hover:bg-accent-container/40 active:scale-95',
-        ]" @click="emit('press-note', n)">
-          <span class="relative inline-flex items-start font-headline text-headline-md leading-none tabular-nums">
-            <span>{{ n }}</span>
-            <!-- Circle indicator positioned at left: 0.7em, top: 0 -->
-            <span class="absolute left-[0.7em] top-0 inline-block w-[6px] h-[6px] rounded-full border bg-transparent border-current" aria-hidden="true" />
-          </span>
+        ]" @click="handlePressNote(n)">
+          <span class="font-sudoku text-headline-md leading-none tabular-nums">{{ CIRCLED_DIGITS[n - 1] }}</span>
         </button>
       </div>
     </div>

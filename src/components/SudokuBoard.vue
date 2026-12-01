@@ -84,10 +84,10 @@ function getCellBgClass(cell) {
 </script>
 
 <template>
-  <section aria-label="数独棋盘" class="bg-light-surface-container p-xs rounded-md border border-border-default shadow-card">
+  <section aria-label="数独棋盘" class="bg-light-surface-container p-xs rounded-sm border border-border-default shadow-card">
     <div id="sudoku-board" class="grid grid-cols-3 gap-xs" role="grid" aria-label="9乘9数独网格">
       <div v-for="br in 3" :key="`br-${br}`" class="contents">
-        <div v-for="bc in 3" :key="`block-${br - 1}-${bc - 1}`" class="grid grid-cols-3 bg-light-surface-container-lowest rounded overflow-hidden border border-border-block">
+        <div v-for="bc in 3" :key="`block-${br - 1}-${bc - 1}`" class="grid grid-cols-3 bg-light-surface-container-lowest rounded-sm overflow-hidden border border-border-block">
           <template v-for="dr in 3" :key="`dr-${dr}`">
             <template v-for="dc in 3" :key="`dc-${dc}`">
               <button v-for="cell in [getCellState(br - 1, bc - 1, dr - 1, dc - 1)]" :key="`cell-${cell.r}-${cell.c}`" type="button" role="gridcell" :data-row="cell.r" :data-col="cell.c" :aria-selected="cell.isSelected" :aria-label="`第${cell.r + 1}行第${cell.c + 1}列${cell.val ? '，数字' + cell.val : '，空格'}`" class="aspect-square w-full flex items-center justify-center relative select-none transition-colors duration-tap-feedback focus-visible:outline-none" :class="[

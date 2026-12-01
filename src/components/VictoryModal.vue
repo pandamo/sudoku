@@ -70,8 +70,12 @@ const cardStyle = computed(() => {
         <h2 id="victory-title" class="font-headline text-headline-md text-light-on-surface">
           恭喜通关！
         </h2>
-        <p class="font-body text-body-md text-light-on-surface-variant">
-          {{ mode === 'random' ? `随机关 · ${'★'.repeat(star)}` : `关卡模式 · ${'★'.repeat(star)}(${level})` }}
+        <p class="font-body text-body-md text-light-on-surface-variant inline-flex items-center justify-center gap-1">
+          <span>{{ mode === 'random' ? '随机关 ·' : '关卡模式 ·' }}</span>
+          <span class="inline-flex items-center gap-0.5">
+            <AppIcon v-for="s in star" :key="s" name="star" size-class="w-3.5 h-3.5" />
+          </span>
+          <span v-if="mode !== 'random'">({{ level }})</span>
         </p>
       </div>
 

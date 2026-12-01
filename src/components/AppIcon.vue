@@ -256,4 +256,19 @@ defineProps({
   >
     <polyline points="20 6 9 17 4 12" />
   </svg>
+
+  <!-- Star -->
+  <svg
+    v-else-if="name === 'star'"
+    :class="sizeClass"
+    xmlns="http://www.w3.org/2000/svg"
+    xml:space="preserve"
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+  >
+    <path
+      fill="currentColor"
+      d="M22.72 9.5c-.56-1.71-5.55-.58-7-1.64C14.27 6.81 13.8 1.71 12 1.71s-2.27 5.1-3.72 6.15-6.45-.07-7 1.64c-.56 1.71 4.15 3.73 4.7 5.44.56 1.71-2.06 6.11-.61 7.16 1.45 1.06 4.83-2.79 6.63-2.79s5.17 3.85 6.63 2.79c1.45-1.06-1.16-5.45-.61-7.16s5.26-3.73 4.7-5.44"
+    />
+  </svg>
 </template>

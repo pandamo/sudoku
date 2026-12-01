@@ -92,17 +92,21 @@ function restoreSnapshot(snap) {
   syncToStore();
 }
 
-const hudTitle = computed(() => {
+const hudInfo = computed(() => {
   if (victoryOpen.value) {
-    return victoryMeta.value.mode === 'random'
-      ? `随机关 · ${'★'.repeat(victoryMeta.value.star)}`
-      : `关卡模式 · ${'★'.repeat(victoryMeta.value.star)}(${victoryMeta.value.level})`;
+    return {
+      prefix: victoryMeta.value.mode === 'random' ? '随机关 ·' : '关卡模式 ·',
+      star: victoryMeta.value.star,
+      suffix: victoryMeta.value.mode === 'random' ? '' : `(${victoryMeta.value.level})`,
+    };
   }
   const g = game.value;
-  if (!g) return '';
-  return g.mode === 'random'
-    ? `随机关 · ${'★'.repeat(g.star)}`
-    : `关卡模式 · ${'★'.repeat(g.star)}(${g.level})`;
+  if (!g) return { prefix: '', star: 0, suffix: '' };
+  return {
+    prefix: g.mode === 'random' ? '随机关 ·' : '关卡模式 ·',
+    star: g.star,
+    suffix: g.mode === 'random' ? '' : `(${g.level})`,
+  };
 });
 
 const isEditableSelected = computed(() => {
@@ -405,11 +409,17 @@ onBeforeUnmount(() => {
     <!-- Minimal Top HUD -->
     <header class="flex items-center justify-between gap-sm pt-xs">
       <span role="status" class="inline-flex items-center px-md py-xs rounded-full bg-light-surface-container-low border border-border-default text-light-on-surface-variant">
-        <span class="font-label text-label-sm">{{ hudTitle }}</span>
+        <span class="font-label text-label-sm inline-flex items-center gap-1">
+          <span>{{ hudInfo.prefix }}</span>
+          <span class="inline-flex items-center gap-0.5">
+            <AppIcon v-for="s in hudInfo.star" :key="s" name="star" size-class="w-3 h-3" />
+          </span>
+          <span v-if="hudInfo.suffix">{{ hudInfo.suffix }}</span>
+        </span>
       </span>
 
       <div class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-container-low border border-border-default">
-        <AppIcon name="timer" size-class="w-4 h-4 text-light-on-surface-variant" />
+        <AppIcon name="timer" size-class="w-3 h-3 text-light-on-surface-variant" />
         <span id="game-timer" class="font-mono text-mono-md text-light-on-surface tabular-nums">
           {{ formatTime(secondsElapsed) }}
         </span>
@@ -422,7 +432,7 @@ onBeforeUnmount(() => {
     </main>
 
     <!-- Floating Modular Control Dock -->
-    <section aria-label="操作控制区" class="bg-light-surface-container-lowest rounded-xl p-sm border border-border-default shadow-card flex flex-col gap-sm">
+    <section aria-label="操作控制区" class="bg-light-surface-container-lowest mb-5 rounded-xl p-sm border border-border-default shadow-card flex flex-col gap-sm">
       <DualKeypad :remaining-counts="remainingCounts" :valid-candidates="validCandidatesForSelected" :selected-cell-notes="selectedCellNotes" :selected-cell-value="selectedCellValue" :is-editable-selected="isEditableSelected" :active-highlight-digit="activeHighlightDigit" @press-normal="handlePressNormal" @press-note="handlePressNote" />
 
       <GameToolbar :can-undo="undoStack.length > 0" :can-redo="redoStack.length > 0" @undo="handleUndo" @redo="handleRedo" @hint="handleHint" @settings="emit('open-settings')" @home="handleGoHome" />
