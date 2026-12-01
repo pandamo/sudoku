@@ -112,7 +112,7 @@ function getCellBgClass(cell) {
                 <div v-else-if="cell.cellNotes.length > 0" class="cell-note-grid grid grid-cols-3 grid-rows-3 w-full h-full p-[2px] place-items-center relative z-10">
                   <span v-for="n in 9" :key="n" class="font-mono cell-note-digit font-normal leading-none flex items-center justify-center" :class="cell.cellNotes.includes(n)
                     ? activeHighlightDigit === n
-                      ? 'text-light-primary scale-[1.3]'
+                      ? 'text-light-primary cell-note-digit-active'
                       : 'text-light-on-surface-variant'
                     : 'text-transparent'
                     ">

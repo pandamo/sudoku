@@ -141,6 +141,11 @@
   font-size: max(1.2vw, 10px);
 }
 
+.cell-note-digit-active {
+  font-size: 20px;
+  margin-top: -3px;
+}
+
 .cell-confirmed-digit {
   font-size: max(2vw, 18px);
 }
