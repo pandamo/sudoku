@@ -4,7 +4,7 @@
 
 :root {
   /* ==================== 1. 主品牌与交互强调色 ==================== */
-  --color-light-primary: #78350F;
+  --color-light-primary: #aa7663;
   /* 主按钮背景、选中选项卡、选中单元格描边、高亮笔记徽章背景 */
   --color-light-on-primary: #FFFFFF;
   /* 主按钮文字、选中选项卡文字、高亮笔记徽章文字 */
@@ -15,7 +15,7 @@
 
   --color-accent: #D97706;
   /* 主题强调色（设置色板基准色、笔记键盘选中边框） */
-  --color-accent-container: #faeae1;
+  --color-accent-container: #f5e9e2;
   /* 同数字高亮底色、笔记按键激活底色、新纪录徽章背景 */
   --color-on-accent-container: #78350F;
   /* 强调容器内的文字与图标颜色 */
@@ -146,7 +146,7 @@
 }
 
 .cell-note-grid {
-  padding: 0.2vw;
+  padding: 0.4vw;
 }
 
 .tracking-tighter {

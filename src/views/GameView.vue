@@ -401,13 +401,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="min-h-[100dvh] w-full max-w-md mx-auto px-lg py-sm flex flex-col justify-between gap-sm">
+  <div class="min-h-[100dvh] w-full max-w-md mx-auto px-sm py-sm flex flex-col justify-between gap-sm">
     <!-- Minimal Top HUD -->
     <header class="flex items-center justify-between gap-sm pt-xs">
-      <span
-        role="status"
-        class="inline-flex items-center px-md py-xs rounded-full bg-light-surface-container-low border border-border-default text-light-on-surface-variant"
-      >
+      <span role="status" class="inline-flex items-center px-md py-xs rounded-full bg-light-surface-container-low border border-border-default text-light-on-surface-variant">
         <span class="font-label text-label-sm">{{ hudTitle }}</span>
       </span>
 
@@ -421,55 +418,16 @@ onBeforeUnmount(() => {
 
     <!-- Primary Focal Point: Elevated 9x9 Sudoku Board -->
     <main class="flex-1 flex flex-col justify-center items-center min-h-0">
-      <SudokuBoard
-        v-if="values.length"
-        class="w-full max-w-[min(100%,calc(100dvh-290px))]"
-        :givens="game ? game.givens : values"
-        :values="values"
-        :notes="notes"
-        :selected="selected"
-        :active-highlight-digit="activeHighlightDigit"
-        @select-cell="handleSelectCell"
-      />
+      <SudokuBoard v-if="values.length" class="w-full max-w-[min(100%,calc(100dvh-290px))]" :givens="game ? game.givens : values" :values="values" :notes="notes" :selected="selected" :active-highlight-digit="activeHighlightDigit" @select-cell="handleSelectCell" />
     </main>
 
     <!-- Floating Modular Control Dock -->
-    <section
-      aria-label="操作控制区"
-      class="bg-light-surface-container-lowest rounded-xl p-sm border border-border-default shadow-card flex flex-col gap-sm"
-    >
-      <DualKeypad
-        :remaining-counts="remainingCounts"
-        :valid-candidates="validCandidatesForSelected"
-        :selected-cell-notes="selectedCellNotes"
-        :selected-cell-value="selectedCellValue"
-        :is-editable-selected="isEditableSelected"
-        :active-highlight-digit="activeHighlightDigit"
-        @press-normal="handlePressNormal"
-        @press-note="handlePressNote"
-      />
+    <section aria-label="操作控制区" class="bg-light-surface-container-lowest rounded-xl p-sm border border-border-default shadow-card flex flex-col gap-sm">
+      <DualKeypad :remaining-counts="remainingCounts" :valid-candidates="validCandidatesForSelected" :selected-cell-notes="selectedCellNotes" :selected-cell-value="selectedCellValue" :is-editable-selected="isEditableSelected" :active-highlight-digit="activeHighlightDigit" @press-normal="handlePressNormal" @press-note="handlePressNote" />
 
-      <GameToolbar
-        :can-undo="undoStack.length > 0"
-        :can-redo="redoStack.length > 0"
-        @undo="handleUndo"
-        @redo="handleRedo"
-        @hint="handleHint"
-        @settings="emit('open-settings')"
-        @home="handleGoHome"
-      />
+      <GameToolbar :can-undo="undoStack.length > 0" :can-redo="redoStack.length > 0" @undo="handleUndo" @redo="handleRedo" @hint="handleHint" @settings="emit('open-settings')" @home="handleGoHome" />
     </section>
 
-    <VictoryModal
-      :open="victoryOpen"
-      :mode="victoryMeta.mode"
-      :star="victoryMeta.star"
-      :level="victoryMeta.level"
-      :elapsed-seconds="victoryMeta.elapsedSeconds"
-      :result="victoryMeta.result"
-      :hue-rotate="props.store.state.settings.hueRotate"
-      @next="handleVictoryNext"
-      @home="handleVictoryHome"
-    />
+    <VictoryModal :open="victoryOpen" :mode="victoryMeta.mode" :star="victoryMeta.star" :level="victoryMeta.level" :elapsed-seconds="victoryMeta.elapsedSeconds" :result="victoryMeta.result" :hue-rotate="props.store.state.settings.hueRotate" @next="handleVictoryNext" @home="handleVictoryHome" />
   </div>
 </template>
