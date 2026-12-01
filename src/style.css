@@ -11,56 +11,58 @@
 }
 
 :root {
+  --theme-hue: 0;
+
   /* ==================== 1. 主品牌与交互强调色 ==================== */
-  --color-light-primary: #aa7663;
+  --color-light-primary: hsl(calc(16 + var(--theme-hue, 0)), 29%, 53%);
   /* 主按钮背景、选中选项卡、选中单元格描边、高亮笔记徽章背景 */
   --color-light-on-primary: #FFFFFF;
   /* 主按钮文字、选中选项卡文字、高亮笔记徽章文字 */
-  --color-light-primary-container: #fffbe8;
+  --color-light-primary-container: hsl(calc(49 + var(--theme-hue, 0)), 100%, 95%);
   /* 「进行中」徽章背景、当前可挑战关卡背景、选中单元格底色 */
-  --color-light-on-primary-container: #78350F;
+  --color-light-on-primary-container: hsl(calc(22 + var(--theme-hue, 0)), 78%, 26%);
   /* 主容器内的文字与图标颜色 */
 
-  --color-accent: #D97706;
+  --color-accent: hsl(calc(32 + var(--theme-hue, 0)), 95%, 44%);
   /* 主题强调色（设置色板基准色、笔记键盘选中边框） */
-  --color-accent-container: #f5e9e2;
+  --color-accent-container: hsl(calc(22 + var(--theme-hue, 0)), 49%, 93%);
   /* 同数字高亮底色、笔记按键激活底色、新纪录徽章背景 */
-  --color-on-accent-container: #78350F;
+  --color-on-accent-container: hsl(calc(22 + var(--theme-hue, 0)), 78%, 26%);
   /* 强调容器内的文字与图标颜色 */
-  --color-user-digit: #B45309;
+  --color-user-digit: hsl(calc(26 + var(--theme-hue, 0)), 90%, 37%);
   /* 用户手动确认填入的棋盘数字颜色（区别于黑色固定题面） */
 
   /* ==================== 2. 背景色（Surface Hierarchy） ==================== */
-  --bg-page: #FAF7F5;
+  --bg-page: hsl(calc(24 + var(--theme-hue, 0)), 33%, 97%);
   /* 页面全局最底层背景色 */
   --bg-card: #FFFFFF;
   /* 卡片、棋盘单元格、键盘按键纯白背景色 */
-  --bg-surface-low: #F5F0EC;
+  --bg-surface-low: hsl(calc(27 + var(--theme-hue, 0)), 31%, 95%);
   /* 次级按钮、设置图标按钮、已通关关卡、双九宫格底座背景色 */
-  --bg-surface-container: #dcd4cd;
+  --bg-surface-container: hsl(calc(28 + var(--theme-hue, 0)), 19%, 84%);
   /* 棋盘外框、星级选项卡轨道背景色 */
-  --bg-peer-cell: #f8f4f1;
+  --bg-peer-cell: hsl(calc(26 + var(--theme-hue, 0)), 30%, 96%);
   /* 选中单元格同行、同列、同九宫格的高亮底色（比棋盘外框浅） */
-  --bg-surface-high: #E7DFD9;
+  --bg-surface-high: hsl(calc(26 + var(--theme-hue, 0)), 23%, 88%);
   /* 高层级容器悬浮/按压态背景色 */
 
-  --color-light-secondary: #594A42;
+  --color-light-secondary: hsl(calc(21 + var(--theme-hue, 0)), 15%, 30%);
   /* 次级按钮/辅助元素强调色 */
   --color-light-on-secondary: #FFFFFF;
   /* 次级强调色上的文字 */
-  --color-light-secondary-container: #F3EAE6;
+  --color-light-secondary-container: hsl(calc(18 + var(--theme-hue, 0)), 37%, 93%);
   /* 次级容器背景 */
-  --color-light-on-secondary-container: #251819;
+  --color-light-on-secondary-container: hsl(calc(355 + var(--theme-hue, 0)), 21%, 12%);
   /* 次级容器文字 */
 
   /* ==================== 3. 文字与基础轮廓色 ==================== */
-  --color-light-on-surface: #251819;
+  --color-light-on-surface: hsl(calc(355 + var(--theme-hue, 0)), 21%, 12%);
   /* 主要标题、正文、棋盘题目固定数字颜色 */
-  --color-light-on-surface-variant: #594A42;
+  --color-light-on-surface-variant: hsl(calc(21 + var(--theme-hue, 0)), 15%, 30%);
   /* 副标题、次要说明文字、非高亮候选笔记数字、工具栏图标 */
-  --color-light-outline: #9C8A7E;
+  --color-light-outline: hsl(calc(24 + var(--theme-hue, 0)), 14%, 55%);
   /* 聚焦环、强边框颜色 */
-  --color-light-outline-variant: #E4DDD7;
+  --color-light-outline-variant: hsl(calc(28 + var(--theme-hue, 0)), 19%, 87%);
   /* 卡片边框、单元格分割线、九宫格边框基础色 */
 
   /* ==================== 4. 语义反馈色（成功 / 错误） ==================== */
@@ -133,42 +135,24 @@
 
 }
 
-.max-w-md {
-  max-width: 34rem;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
 .cell-selected-ring {
   border-radius: var(--radius-cell);
 }
 
 .cell-note-digit {
   font-family: 'GoogleSansFlex-number', system-ui, sans-serif;
-  font-size: max(1.2vw, 10px);
+  font-size: clamp(11px, 2.2cqi, 12px);
 }
 
 .cell-note-digit-active {
-  font-size: max(1.8vw, 15px);
+  font-size: clamp(13px, 3cqi, 19px);
 }
 
 .cell-confirmed-digit {
   font-family: 'GoogleSansFlex-number', system-ui, sans-serif;
-  font-size: max(2vw, 18px);
+  font-size: clamp(18px, 5.2cqi, 28px);
 }
 
 .cell-note-grid {
   padding: 0.4vw;
-}
-
-.tracking-tighter {
-  letter-spacing: -0.2em;
-}
-
-
-.tabular-nums {
-  display: flex;
-  align-items: center;
 }

@@ -1,4 +1,6 @@
 <script setup>
+import { CIRCLED_DIGITS } from '../core/constants.js';
+
 const props = defineProps({
   remainingCounts: {
     type: Array,
@@ -27,8 +29,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['press-normal', 'press-note']);
-
-const CIRCLED_DIGITS = ['➊', '➋', '➌', '➍', '➎', '➏', '➐', '➑', '➒'];
 
 function isNormalEnabled(n) {
   if (props.isEditableSelected) {

@@ -17,6 +17,9 @@ export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
   theme: {
     extend: {
+      maxWidth: {
+        md: '36rem',
+      },
       colors: {
         accent: withCssVar('--color-accent'),
         'accent-container': withCssVar('--color-accent-container'),

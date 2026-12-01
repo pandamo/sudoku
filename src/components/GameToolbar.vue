@@ -16,7 +16,7 @@ const emit = defineEmits(['undo', 'redo', 'hint', 'settings', 'home']);
 </script>
 
 <template>
-  <div class="grid grid-cols-5 gap-xs pt-xs  border-border-divider" role="toolbar" aria-label="游戏工具栏">
+  <div class="grid grid-cols-5 gap-xs pt-xs" role="toolbar" aria-label="游戏工具栏">
     <!-- Undo -->
     <button id="btn-undo" type="button" aria-label="撤销" title="撤销" :disabled="!canUndo" class="inline-flex items-center justify-center py-sm rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface active:scale-95 transition-colors duration-tap-feedback ease-tap-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline disabled:opacity-35 disabled:pointer-events-none" @click="emit('undo')">
       <AppIcon name="undo" size-class="w-5 h-5" />

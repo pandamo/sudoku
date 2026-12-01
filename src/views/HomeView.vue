@@ -8,6 +8,10 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  generatingRandom: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['open-settings', 'continue-game', 'start-level', 'start-random']);
@@ -111,7 +115,7 @@ function handleLevelClick(item) {
 }
 
 function handleRandomClick() {
-  if (!isRandomUnlocked.value) return;
+  if (!isRandomUnlocked.value || props.generatingRandom) return;
   emit('start-random', activeStar.value);
 }
 </script>
@@ -206,13 +210,19 @@ function handleRandomClick() {
         </div>
 
         <!-- Random Level Button -->
-        <button id="btn-random-level" type="button" :disabled="!isRandomUnlocked" class="w-full inline-flex items-center justify-center gap-xs py-sm px-lg rounded-full border transition-transform duration-tap-feedback ease-tap-feedback focus-visible:outline-none" :class="isRandomUnlocked
+        <button id="btn-random-level" type="button" :disabled="!isRandomUnlocked || generatingRandom" class="w-full inline-flex items-center justify-center gap-xs py-sm px-lg rounded-full border transition-transform duration-tap-feedback ease-tap-feedback focus-visible:outline-none" :class="isRandomUnlocked && !generatingRandom
           ? 'bg-light-surface-container-low border-border-default text-light-on-surface hover:bg-light-surface-container active:scale-95 focus-visible:ring-2 focus-visible:ring-light-outline'
           : 'bg-light-surface-container-lowest border-dashed border-light-outline-variant text-light-on-surface-variant opacity-70 cursor-not-allowed'
           " @click="handleRandomClick">
           <AppIcon :name="isRandomUnlocked ? 'shuffle' : 'lock'" size-class="w-4 h-4 text-light-on-surface-variant" />
           <span class="font-label text-label-lg">
-            {{ isRandomUnlocked ? `随机关（${activeStar}星）` : `完成${activeStar}星全部9关后开启随机关` }}
+            {{
+              generatingRandom
+                ? `正在生成${activeStar}星随机关...`
+                : isRandomUnlocked
+                  ? `随机关（${activeStar}星）`
+                  : `完成${activeStar}星全部9关后开启随机关`
+            }}
           </span>
         </button>
 

@@ -95,7 +95,7 @@ describe('Sudoku engine helpers and random generator', () => {
 });
 
 describe('Game store progression & localStorage persistence', () => {
-  it('enforces sequential level unlocking and unlocks random + next star after 9 levels', () => {
+  it('enforces sequential level unlocking and unlocks random + next star after 9 levels', async () => {
     const storage = createMemoryStorage();
     const store = createGameStore(storage);
 
@@ -106,7 +106,7 @@ describe('Game store progression & localStorage persistence', () => {
 
     // Cannot start locked level or locked random level
     expect(store.startFixedLevel(1, 2)).toBeNull();
-    expect(store.startRandomLevel(1)).toBeNull();
+    expect(await store.startRandomLevel(1)).toBeNull();
 
     // Complete levels 1..8 of star 1
     for (let lvl = 1; lvl <= 8; lvl++) {
@@ -129,7 +129,7 @@ describe('Game store progression & localStorage persistence', () => {
     expect(store.isLevelUnlocked(2, 1)).toBe(true);
 
     // Now star 1 random game can be started and completed
-    const randomGame = store.startRandomLevel(1);
+    const randomGame = await store.startRandomLevel(1);
     expect(randomGame).not.toBeNull();
     expect(randomGame.mode).toBe('random');
     store.completeActiveGame(210);

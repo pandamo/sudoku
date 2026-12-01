@@ -4,6 +4,52 @@ import { cloneBoard, generatePuzzleForStar } from '../core/sudokuEngine.js';
 
 export const STORAGE_KEY = 'sudoku_app_v1';
 
+function generateGameId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+let puzzleWorkerInstance = null;
+let puzzleJobCounter = 0;
+
+function generatePuzzleAsync(star) {
+  if (typeof Worker === 'undefined') {
+    return Promise.resolve(generatePuzzleForStar(star));
+  }
+  try {
+    if (!puzzleWorkerInstance) {
+      puzzleWorkerInstance = new Worker(new URL('../workers/puzzleWorker.js', import.meta.url), {
+        type: 'module',
+      });
+    }
+    const id = ++puzzleJobCounter;
+    return new Promise((resolve, reject) => {
+      const handleMessage = (event) => {
+        if (!event.data || event.data.id !== id) return;
+        puzzleWorkerInstance.removeEventListener('message', handleMessage);
+        puzzleWorkerInstance.removeEventListener('error', handleError);
+        if (event.data.ok) {
+          resolve(event.data.puzzle);
+        } else {
+          reject(new Error(event.data.error || 'Puzzle generation failed'));
+        }
+      };
+      const handleError = () => {
+        puzzleWorkerInstance.removeEventListener('message', handleMessage);
+        puzzleWorkerInstance.removeEventListener('error', handleError);
+        resolve(generatePuzzleForStar(star));
+      };
+      puzzleWorkerInstance.addEventListener('message', handleMessage);
+      puzzleWorkerInstance.addEventListener('error', handleError);
+      puzzleWorkerInstance.postMessage({ id, star });
+    });
+  } catch {
+    return Promise.resolve(generatePuzzleForStar(star));
+  }
+}
+
 export function createEmptyNotes() {
   return Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => []));
 }
@@ -92,6 +138,7 @@ function mergeLoadedState(raw) {
     raw.activeGame.values.length === 9
   ) {
     base.activeGame = {
+      id: typeof raw.activeGame.id === 'string' && raw.activeGame.id ? raw.activeGame.id : generateGameId(),
       mode: raw.activeGame.mode === 'random' ? 'random' : 'level',
       star: Number(raw.activeGame.star) || 1,
       level: raw.activeGame.mode === 'random' ? null : Number(raw.activeGame.level) || 1,
@@ -188,6 +235,7 @@ export function createGameStore(customStorage = null) {
     if (!data) return null;
 
     state.activeGame = {
+      id: generateGameId(),
       mode: 'level',
       star,
       level,
@@ -202,10 +250,11 @@ export function createGameStore(customStorage = null) {
     return state.activeGame;
   }
 
-  function startRandomLevel(star) {
+  async function startRandomLevel(star) {
     if (!isRandomUnlocked(star)) return null;
-    const data = generatePuzzleForStar(star);
+    const data = await generatePuzzleAsync(star);
     state.activeGame = {
+      id: generateGameId(),
       mode: 'random',
       star,
       level: null,

@@ -4,6 +4,10 @@
  */
 
 const ALL_MASK = 0b1111111110; // bits 1..9
+const BIT_TO_DIGIT = new Int8Array(1025);
+for (let d = 1; d <= 9; d++) {
+  BIT_TO_DIGIT[1 << d] = d;
+}
 
 export function createSeededRng(seed) {
   let state = seed >>> 0;
@@ -51,18 +55,19 @@ function maskToDigits(mask) {
 }
 
 /**
- * Counts solutions up to `limit` using MRV heuristic and bitmasks.
+ * Counts solutions up to `limit` using in-place MRV swap and bitmask LSB extraction.
  */
 export function countSolutions(board, limit = 2) {
   const rows = new Int32Array(9);
   const cols = new Int32Array(9);
   const boxes = new Int32Array(9);
-  const grid = board.map((r) => r.slice());
-  const empties = [];
+  const emptyR = new Uint8Array(81);
+  const emptyC = new Uint8Array(81);
+  let emptyLen = 0;
 
   for (let r = 0; r < 9; r++) {
     for (let c = 0; c < 9; c++) {
-      const v = grid[r][c];
+      const v = board[r][c];
       if (v !== 0) {
         const bit = 1 << v;
         const b = boxIndex(r, c);
@@ -73,7 +78,9 @@ export function countSolutions(board, limit = 2) {
         cols[c] |= bit;
         boxes[b] |= bit;
       } else {
-        empties.push([r, c]);
+        emptyR[emptyLen] = r;
+        emptyC[emptyLen] = c;
+        emptyLen++;
       }
     }
   }
@@ -82,19 +89,19 @@ export function countSolutions(board, limit = 2) {
 
   function dfs(filledCount) {
     if (solutions >= limit) return;
-    if (filledCount === empties.length) {
+    if (filledCount === emptyLen) {
       solutions++;
       return;
     }
 
-    // Find empty cell with Minimum Remaining Values (MRV)
-    let bestIdx = -1;
+    // Find empty cell with Minimum Remaining Values (MRV) over [filledCount..emptyLen)
+    let bestIdx = filledCount;
     let bestMask = 0;
     let bestCount = 10;
 
-    for (let i = 0; i < empties.length; i++) {
-      const [r, c] = empties[i];
-      if (grid[r][c] !== 0) continue;
+    for (let i = filledCount; i < emptyLen; i++) {
+      const r = emptyR[i];
+      const c = emptyC[i];
       const b = boxIndex(r, c);
       const mask = ALL_MASK & ~(rows[r] | cols[c] | boxes[b]);
       const cnt = popcount(mask);
@@ -107,20 +114,30 @@ export function countSolutions(board, limit = 2) {
       }
     }
 
-    const [r, c] = empties[bestIdx];
+    // Swap chosen cell to filledCount in-place
+    if (bestIdx !== filledCount) {
+      const tr = emptyR[filledCount];
+      const tc = emptyC[filledCount];
+      emptyR[filledCount] = emptyR[bestIdx];
+      emptyC[filledCount] = emptyC[bestIdx];
+      emptyR[bestIdx] = tr;
+      emptyC[bestIdx] = tc;
+    }
+
+    const r = emptyR[filledCount];
+    const c = emptyC[filledCount];
     const b = boxIndex(r, c);
 
-    for (let d = 1; d <= 9; d++) {
-      const bit = 1 << d;
-      if (!(bestMask & bit)) continue;
-      grid[r][c] = d;
+    let m = bestMask;
+    while (m) {
+      const bit = m & -m;
+      m ^= bit;
       rows[r] |= bit;
       cols[c] |= bit;
       boxes[b] |= bit;
 
       dfs(filledCount + 1);
 
-      grid[r][c] = 0;
       rows[r] &= ~bit;
       cols[c] &= ~bit;
       boxes[b] &= ~bit;
@@ -141,7 +158,9 @@ export function solveBoard(board, rng = null) {
   const cols = new Int32Array(9);
   const boxes = new Int32Array(9);
   const grid = board.map((r) => r.slice());
-  const empties = [];
+  const emptyR = new Uint8Array(81);
+  const emptyC = new Uint8Array(81);
+  let emptyLen = 0;
 
   for (let r = 0; r < 9; r++) {
     for (let c = 0; c < 9; c++) {
@@ -156,21 +175,23 @@ export function solveBoard(board, rng = null) {
         cols[c] |= bit;
         boxes[b] |= bit;
       } else {
-        empties.push([r, c]);
+        emptyR[emptyLen] = r;
+        emptyC[emptyLen] = c;
+        emptyLen++;
       }
     }
   }
 
   function dfs(filledCount) {
-    if (filledCount === empties.length) return true;
+    if (filledCount === emptyLen) return true;
 
-    let bestIdx = -1;
+    let bestIdx = filledCount;
     let bestMask = 0;
     let bestCount = 10;
 
-    for (let i = 0; i < empties.length; i++) {
-      const [r, c] = empties[i];
-      if (grid[r][c] !== 0) continue;
+    for (let i = filledCount; i < emptyLen; i++) {
+      const r = emptyR[i];
+      const c = emptyC[i];
       const b = boxIndex(r, c);
       const mask = ALL_MASK & ~(rows[r] | cols[c] | boxes[b]);
       const cnt = popcount(mask);
@@ -183,14 +204,43 @@ export function solveBoard(board, rng = null) {
       }
     }
 
-    const [r, c] = empties[bestIdx];
-    const b = boxIndex(r, c);
-    let digits = maskToDigits(bestMask);
-    if (rng) digits = shuffleArray(digits, rng);
+    if (bestIdx !== filledCount) {
+      const tr = emptyR[filledCount];
+      const tc = emptyC[filledCount];
+      emptyR[filledCount] = emptyR[bestIdx];
+      emptyC[filledCount] = emptyC[bestIdx];
+      emptyR[bestIdx] = tr;
+      emptyC[bestIdx] = tc;
+    }
 
-    for (const d of digits) {
-      const bit = 1 << d;
-      grid[r][c] = d;
+    const r = emptyR[filledCount];
+    const c = emptyC[filledCount];
+    const b = boxIndex(r, c);
+
+    if (rng) {
+      const digits = shuffleArray(maskToDigits(bestMask), rng);
+      for (const d of digits) {
+        const bit = 1 << d;
+        grid[r][c] = d;
+        rows[r] |= bit;
+        cols[c] |= bit;
+        boxes[b] |= bit;
+
+        if (dfs(filledCount + 1)) return true;
+
+        grid[r][c] = 0;
+        rows[r] &= ~bit;
+        cols[c] &= ~bit;
+        boxes[b] &= ~bit;
+      }
+      return false;
+    }
+
+    let m = bestMask;
+    while (m) {
+      const bit = m & -m;
+      m ^= bit;
+      grid[r][c] = BIT_TO_DIGIT[bit];
       rows[r] |= bit;
       cols[c] |= bit;
       boxes[b] |= bit;
@@ -428,9 +478,66 @@ export function evaluateDifficulty(board) {
         }
       }
     }
+
+    // Claiming (Box-Line Reduction: row/col candidates confined to a single box)
+    for (let d = 1; d <= 9; d++) {
+      const bit = 1 << d;
+      for (let r = 0; r < 9; r++) {
+        let boxColMask = 0;
+        let cnt = 0;
+        for (let c = 0; c < 9; c++) {
+          if (grid[r][c] === 0 && (cands[r][c] & bit)) {
+            boxColMask |= 1 << Math.floor(c / 3);
+            cnt++;
+          }
+        }
+        if (cnt >= 2 && popcount(boxColMask) === 1) {
+          const targetBc = Math.round(Math.log2(boxColMask));
+          const br = Math.floor(r / 3);
+          for (let dr = 0; dr < 3; dr++) {
+            const rr = br * 3 + dr;
+            if (rr === r) continue;
+            for (let dc = 0; dc < 3; dc++) {
+              const cc = targetBc * 3 + dc;
+              if (grid[rr][cc] === 0 && (cands[rr][cc] & bit)) {
+                cands[rr][cc] &= ~bit;
+                maxLevel = Math.max(maxLevel, 3);
+                progressed = true;
+              }
+            }
+          }
+        }
+      }
+      for (let c = 0; c < 9; c++) {
+        let boxRowMask = 0;
+        let cnt = 0;
+        for (let r = 0; r < 9; r++) {
+          if (grid[r][c] === 0 && (cands[r][c] & bit)) {
+            boxRowMask |= 1 << Math.floor(r / 3);
+            cnt++;
+          }
+        }
+        if (cnt >= 2 && popcount(boxRowMask) === 1) {
+          const targetBr = Math.round(Math.log2(boxRowMask));
+          const bc = Math.floor(c / 3);
+          for (let dr = 0; dr < 3; dr++) {
+            const rr = targetBr * 3 + dr;
+            for (let dc = 0; dc < 3; dc++) {
+              const cc = bc * 3 + dc;
+              if (cc === c) continue;
+              if (grid[rr][cc] === 0 && (cands[rr][cc] & bit)) {
+                cands[rr][cc] &= ~bit;
+                maxLevel = Math.max(maxLevel, 3);
+                progressed = true;
+              }
+            }
+          }
+        }
+      }
+    }
     if (progressed) continue;
 
-    // Level 4: Hidden Pairs & X-Wing
+    // Level 4: Hidden Pairs, Naked Triples & X-Wing (rows + cols)
     for (const unit of units) {
       const digitCells = Array.from({ length: 10 }, () => []);
       for (let i = 0; i < unit.length; i++) {
@@ -462,7 +569,43 @@ export function evaluateDifficulty(board) {
       }
     }
 
-    // X-Wing across rows
+    // Naked Triples in units
+    for (const unit of units) {
+      const tripleCands = [];
+      for (let i = 0; i < unit.length; i++) {
+        const [r, c] = unit[i];
+        const m = cands[r][c];
+        const cnt = popcount(m);
+        if (grid[r][c] === 0 && (cnt === 2 || cnt === 3)) {
+          tripleCands.push({ idx: i, mask: m });
+        }
+      }
+      for (let a = 0; a < tripleCands.length; a++) {
+        for (let b = a + 1; b < tripleCands.length; b++) {
+          const ab = tripleCands[a].mask | tripleCands[b].mask;
+          if (popcount(ab) > 3) continue;
+          for (let c = b + 1; c < tripleCands.length; c++) {
+            const unionMask = ab | tripleCands[c].mask;
+            if (popcount(unionMask) === 3) {
+              const i1 = tripleCands[a].idx;
+              const i2 = tripleCands[b].idx;
+              const i3 = tripleCands[c].idx;
+              for (let i = 0; i < unit.length; i++) {
+                if (i === i1 || i === i2 || i === i3) continue;
+                const [r, col] = unit[i];
+                if (grid[r][col] === 0 && (cands[r][col] & unionMask)) {
+                  cands[r][col] &= ~unionMask;
+                  maxLevel = Math.max(maxLevel, 4);
+                  progressed = true;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // X-Wing across rows & columns
     for (let d = 1; d <= 9; d++) {
       const bit = 1 << d;
       const rowCols = [];
@@ -489,6 +632,38 @@ export function evaluateDifficulty(board) {
               }
               if (cands[r][c2] & bit) {
                 cands[r][c2] &= ~bit;
+                maxLevel = Math.max(maxLevel, 4);
+                progressed = true;
+              }
+            }
+          }
+        }
+      }
+
+      const colRows = [];
+      for (let c = 0; c < 9; c++) {
+        const rowsFound = [];
+        for (let r = 0; r < 9; r++) {
+          if (grid[r][c] === 0 && (cands[r][c] & bit)) rowsFound.push(r);
+        }
+        if (rowsFound.length === 2) colRows.push([c, rowsFound[0], rowsFound[1]]);
+      }
+      for (let i = 0; i < colRows.length; i++) {
+        for (let j = i + 1; j < colRows.length; j++) {
+          if (colRows[i][1] === colRows[j][1] && colRows[i][2] === colRows[j][2]) {
+            const c1 = colRows[i][0];
+            const c2 = colRows[j][0];
+            const r1 = colRows[i][1];
+            const r2 = colRows[i][2];
+            for (let c = 0; c < 9; c++) {
+              if (c === c1 || c === c2) continue;
+              if (cands[r1][c] & bit) {
+                cands[r1][c] &= ~bit;
+                maxLevel = Math.max(maxLevel, 4);
+                progressed = true;
+              }
+              if (cands[r2][c] & bit) {
+                cands[r2][c] &= ~bit;
                 maxLevel = Math.max(maxLevel, 4);
                 progressed = true;
               }
@@ -537,26 +712,37 @@ export function generatePuzzleForStar(star, rng = Math.random) {
     const puzzle = cloneBoard(solution);
     let clues = 81;
 
-    // Symmetrical or random digging order
-    const positions = [];
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        positions.push([r, c]);
+    // 180-degree rotationally symmetric digging pairs
+    const pairs = [];
+    for (let r = 0; r <= 4; r++) {
+      const maxC = r === 4 ? 4 : 8;
+      for (let c = 0; c <= maxC; c++) {
+        if (r === 4 && c === 4) {
+          pairs.push([[4, 4]]);
+        } else {
+          pairs.push([
+            [r, c],
+            [8 - r, 8 - c],
+          ]);
+        }
       }
     }
-    const order = shuffleArray(positions, rng);
+    const order = shuffleArray(pairs, rng);
 
-    for (const [r, c] of order) {
+    for (const group of order) {
       if (clues <= targetClues) break;
-      const backup = puzzle[r][c];
-      if (backup === 0) continue;
+      const backups = group.map(([r, c]) => puzzle[r][c]);
+      if (backups.some((v) => v === 0)) continue;
 
-      puzzle[r][c] = 0;
+      for (const [r, c] of group) {
+        puzzle[r][c] = 0;
+      }
       if (countSolutions(puzzle, 2) === 1) {
-        clues--;
-        // Quick guard: for star 1 & 2, avoid going way too deep if logic already jumps
+        clues -= group.length;
       } else {
-        puzzle[r][c] = backup;
+        group.forEach(([r, c], idx) => {
+          puzzle[r][c] = backups[idx];
+        });
       }
     }
 

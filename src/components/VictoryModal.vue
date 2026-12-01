@@ -1,9 +1,8 @@
 <script setup>
-import { computed } from 'vue';
 import AppIcon from './AppIcon.vue';
 import { formatTime } from '../store/gameStore.js';
 
-const props = defineProps({
+defineProps({
   open: {
     type: Boolean,
     default: false,
@@ -28,18 +27,9 @@ const props = defineProps({
     type: Object,
     default: () => ({ isNewBest: false, unlockedRandom: false, unlockedNextStar: null }),
   },
-  hueRotate: {
-    type: Number,
-    default: 0,
-  },
 });
 
 const emit = defineEmits(['next', 'home']);
-
-const cardStyle = computed(() => {
-  const deg = props.hueRotate || 0;
-  return deg ? { filter: `hue-rotate(${deg}deg)` } : {};
-});
 </script>
 
 <template>
@@ -53,7 +43,6 @@ const cardStyle = computed(() => {
     >
       <div
         class="w-full max-w-sm bg-light-surface-container-lowest rounded-xl p-xl border border-border-default shadow-modal flex flex-col items-center text-center gap-lg"
-        :style="cardStyle"
       >
       <div class="w-14 h-14 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
         <AppIcon name="trophy" size-class="w-7 h-7" />
