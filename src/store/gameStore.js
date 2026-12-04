@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { getFixedLevel } from '../core/levelsData.js';
 import { cloneBoard, generatePuzzleForStar } from '../core/sudokuEngine.js';
 
@@ -74,6 +74,7 @@ export function createDefaultState() {
       5: { completed: 0, bestTime: null },
     },
     activeGame: null,
+    updatedAt: 0,
   };
 }
 
@@ -89,7 +90,7 @@ function getSafeStorage(customStorage) {
   return null;
 }
 
-function mergeLoadedState(raw) {
+export function mergeLoadedState(raw) {
   const base = createDefaultState();
   if (!raw || typeof raw !== 'object') return base;
 
@@ -155,6 +156,11 @@ function mergeLoadedState(raw) {
     };
   }
 
+  base.updatedAt = Math.max(
+    Number(raw.updatedAt) || 0,
+    base.activeGame ? base.activeGame.updatedAt : 0
+  );
+
   return base;
 }
 
@@ -197,8 +203,19 @@ export function createGameStore(customStorage = null) {
   }
 
   const state = reactive(initial);
-
+  const cloudAppliedCount = ref(0);
+  let mutationHandler = null;
   let huePersistTimer = null;
+
+  function setMutationHandler(fn) {
+    mutationHandler = typeof fn === 'function' ? fn : null;
+  }
+
+  function notifyMutation(immediate = false) {
+    if (mutationHandler) {
+      mutationHandler(immediate);
+    }
+  }
 
   function persist() {
     if (huePersistTimer !== null) {
@@ -216,12 +233,14 @@ export function createGameStore(customStorage = null) {
   function setHueRotate(deg) {
     const normalized = ((Number(deg) || 0) % 360 + 360) % 360;
     state.settings.hueRotate = normalized;
+    state.updatedAt = Date.now();
     if (huePersistTimer !== null) {
       clearTimeout(huePersistTimer);
     }
     huePersistTimer = setTimeout(() => {
       huePersistTimer = null;
       persist();
+      notifyMutation(false);
     }, 300);
   }
 
@@ -246,6 +265,7 @@ export function createGameStore(customStorage = null) {
     const data = getFixedLevel(star, level);
     if (!data) return null;
 
+    const now = Date.now();
     state.activeGame = {
       id: generateGameId(),
       mode: 'level',
@@ -256,15 +276,18 @@ export function createGameStore(customStorage = null) {
       values: cloneBoard(data.givens),
       notes: createEmptyNotes(),
       elapsedSeconds: 0,
-      updatedAt: Date.now(),
+      updatedAt: now,
     };
+    state.updatedAt = now;
     persist();
+    notifyMutation(false);
     return state.activeGame;
   }
 
   async function startRandomLevel(star) {
     if (!isRandomUnlocked(star)) return null;
     const data = await generatePuzzleAsync(star);
+    const now = Date.now();
     state.activeGame = {
       id: generateGameId(),
       mode: 'random',
@@ -275,29 +298,39 @@ export function createGameStore(customStorage = null) {
       values: cloneBoard(data.givens),
       notes: createEmptyNotes(),
       elapsedSeconds: 0,
-      updatedAt: Date.now(),
+      updatedAt: now,
     };
+    state.updatedAt = now;
     persist();
+    notifyMutation(false);
     return state.activeGame;
   }
 
   function restartActiveGame() {
     if (!state.activeGame) return null;
+    const now = Date.now();
     state.activeGame.values = cloneBoard(state.activeGame.givens);
     state.activeGame.notes = createEmptyNotes();
     state.activeGame.elapsedSeconds = 0;
-    state.activeGame.updatedAt = Date.now();
+    state.activeGame.updatedAt = now;
+    state.updatedAt = now;
     persist();
+    notifyMutation(false);
     return state.activeGame;
   }
 
-  function saveActiveGameState(values, notes, elapsedSeconds) {
+  function saveActiveGameState(values, notes, elapsedSeconds, { syncCloud = true } = {}) {
     if (!state.activeGame) return;
+    const now = Date.now();
     state.activeGame.values = cloneBoard(values);
     state.activeGame.notes = notes.map((row) => row.map((cell) => [...cell]));
     state.activeGame.elapsedSeconds = Math.max(0, Math.floor(elapsedSeconds));
-    state.activeGame.updatedAt = Date.now();
+    state.activeGame.updatedAt = now;
+    state.updatedAt = now;
     persist();
+    if (syncCloud) {
+      notifyMutation(false);
+    }
   }
 
   function completeActiveGame(elapsedSeconds) {
@@ -346,7 +379,9 @@ export function createGameStore(customStorage = null) {
     }
 
     state.activeGame = null;
+    state.updatedAt = Date.now();
     persist();
+    notifyMutation(true);
     return { isNewBest, unlockedRandom, unlockedNextStar };
   }
 
@@ -370,9 +405,57 @@ export function createGameStore(customStorage = null) {
     return getNextRecommendedLevel().star;
   }
 
+  function getLocalUpdatedAt() {
+    return Math.max(
+      Number(state.updatedAt) || 0,
+      Number(state.activeGame?.updatedAt) || 0
+    );
+  }
+
+  function hasAnyLocalData() {
+    if (state.activeGame) return true;
+    if (state.updatedAt > 0) return true;
+    for (let s = 1; s <= 5; s++) {
+      if (state.progress[s].completedLevels.length > 0) return true;
+      if (state.randomStats[s].completed > 0) return true;
+    }
+    return false;
+  }
+
+  function exportCloudPayload() {
+    const g = state.activeGame;
+    const updatedAt = getLocalUpdatedAt() || Date.now();
+    return {
+      puzzle: {
+        version: 1,
+        updatedAt,
+        settings: JSON.parse(JSON.stringify(state.settings)),
+        progress: JSON.parse(JSON.stringify(state.progress)),
+        randomStats: JSON.parse(JSON.stringify(state.randomStats)),
+        activeGame: state.activeGame ? JSON.parse(JSON.stringify(state.activeGame)) : null,
+      },
+      difficulty: g ? `${g.star}星` : 'progress',
+      elapsed_seconds: g ? Math.max(0, Math.floor(g.elapsedSeconds || 0)) : 0,
+      updatedAt,
+    };
+  }
+
+  function applyCloudState(rawSnapshot, cloudUpdatedAt = 0) {
+    const merged = mergeLoadedState(rawSnapshot);
+    state.settings = merged.settings;
+    state.progress = merged.progress;
+    state.randomStats = merged.randomStats;
+    state.activeGame = merged.activeGame;
+    state.updatedAt = Math.max(Number(cloudUpdatedAt) || 0, merged.updatedAt || 0);
+    cloudAppliedCount.value += 1;
+    persist();
+  }
+
   return {
     state,
+    cloudAppliedCount,
     persist,
+    setMutationHandler,
     setHueRotate,
     isLevelUnlocked,
     isLevelCompleted,
@@ -384,6 +467,10 @@ export function createGameStore(customStorage = null) {
     completeActiveGame,
     getNextRecommendedLevel,
     getDefaultSelectedStar,
+    getLocalUpdatedAt,
+    hasAnyLocalData,
+    exportCloudPayload,
+    applyCloudState,
   };
 }
 

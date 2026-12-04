@@ -1,6 +1,7 @@
 <script setup>
-import { ref, watchEffect } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import { gameStore } from './store/gameStore.js';
+import { authStore } from './store/authStore.js';
 import HomeView from './views/HomeView.vue';
 import GameView from './views/GameView.vue';
 import SettingsModal from './components/SettingsModal.vue';
@@ -9,6 +10,29 @@ const currentView = ref('home');
 const settingsOpen = ref(false);
 const isGeneratingRandom = ref(false);
 const gameViewRef = ref(null);
+
+function handleGlobalVisibilityChange() {
+  if (document.hidden && authStore.isLoggedIn() && authStore.state.pendingSync) {
+    authStore.flushCloudSave({ keepalive: true });
+  }
+}
+
+function handleGlobalBeforeUnload() {
+  if (authStore.isLoggedIn() && authStore.state.pendingSync) {
+    authStore.flushCloudSave({ keepalive: true });
+  }
+}
+
+onMounted(() => {
+  authStore.initAuthAndSync();
+  document.addEventListener('visibilitychange', handleGlobalVisibilityChange);
+  window.addEventListener('beforeunload', handleGlobalBeforeUnload);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', handleGlobalVisibilityChange);
+  window.removeEventListener('beforeunload', handleGlobalBeforeUnload);
+});
 
 watchEffect(() => {
   if (typeof document !== 'undefined') {
@@ -50,6 +74,11 @@ function handleRestartGame() {
     gameViewRef.value.resetLocalGame();
   }
 }
+
+function handleLogout() {
+  authStore.logout();
+  settingsOpen.value = false;
+}
 </script>
 
 <template>
@@ -57,6 +86,7 @@ function handleRestartGame() {
     <HomeView
       v-if="currentView === 'home'"
       :store="gameStore"
+      :auth-store="authStore"
       :generating-random="isGeneratingRandom"
       @open-settings="settingsOpen = true"
       @continue-game="handleContinueGame"
@@ -77,9 +107,11 @@ function handleRestartGame() {
       :open="settingsOpen"
       :hue-rotate="gameStore.state.settings.hueRotate"
       :in-game="currentView === 'game'"
+      :user="authStore.state.user"
       @close="settingsOpen = false"
       @update:hue-rotate="gameStore.setHueRotate"
       @restart="handleRestartGame"
+      @logout="handleLogout"
     />
   </div>
 </template>

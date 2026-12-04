@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FIXED_LEVELS, getFixedLevel } from '../src/core/levelsData.js';
 import {
   computeAllCandidates,
@@ -8,6 +8,7 @@ import {
   isBoardSolved,
 } from '../src/core/sudokuEngine.js';
 import { createGameStore, computeGameProgress, STORAGE_KEY } from '../src/store/gameStore.js';
+import { createAuthStore, TOKEN_STORAGE_KEY } from '../src/store/authStore.js';
 
 function createMemoryStorage() {
   const map = new Map();
@@ -171,5 +172,228 @@ describe('Game store progression & localStorage persistence', () => {
       active.solution[target[0]][target[1]]
     );
     expect(computeGameProgress(reloaded.state.activeGame)).toBeGreaterThan(0);
+  });
+});
+
+describe('Auth & cloud save synchronization', () => {
+  it('uploads guest sudoku_app_v1 progress on first login when cloud has no saves', async () => {
+    const storage = createMemoryStorage();
+    const store = createGameStore(storage);
+    store.startFixedLevel(1, 1);
+
+    storage.setItem(TOKEN_STORAGE_KEY, 'tok_123');
+    const postedBodies = [];
+    const mockFetch = async (url, init = {}) => {
+      if (url.endsWith('/api/auth/me')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ id: 1, name: 'Alice', avatar_url: 'https://example.com/a.png', provider: 'google' }),
+        };
+      }
+      if (url.endsWith('/api/saves') && (!init.method || init.method === 'GET')) {
+        return { ok: true, status: 200, json: async () => [] };
+      }
+      if (url.endsWith('/api/saves') && init.method === 'POST') {
+        postedBodies.push(JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => ({ id: 10 }) };
+      }
+      return { ok: false, status: 404 };
+    };
+
+    const auth = createAuthStore({ storage, fetch: mockFetch, gameStore: store });
+    const ok = await auth.initAuthAndSync();
+
+    expect(ok).toBe(true);
+    expect(auth.state.user.name).toBe('Alice');
+    expect(postedBodies).toHaveLength(1);
+    expect(postedBodies[0].difficulty).toBe('1星');
+    expect(postedBodies[0].puzzle.activeGame.star).toBe(1);
+  });
+
+  it('always adopts existing cloud save on fresh login even when local guest data is newer', async () => {
+    const storage = createMemoryStorage();
+    const store = createGameStore(storage);
+    store.startFixedLevel(1, 1);
+    const newerLocalTs = Date.now() + 60000;
+    store.state.updatedAt = newerLocalTs;
+    store.state.activeGame.updatedAt = newerLocalTs;
+
+    const cloudStore = createGameStore(createMemoryStorage());
+    cloudStore.startFixedLevel(1, 1);
+    cloudStore.completeActiveGame(50);
+    cloudStore.startFixedLevel(1, 2);
+    const cloudPayload = cloudStore.exportCloudPayload();
+    const olderCloudTs = newerLocalTs - 120000;
+    const cloudPuzzleObj = cloudPayload.puzzle;
+    cloudPuzzleObj.updatedAt = olderCloudTs;
+    cloudPuzzleObj.activeGame.updatedAt = olderCloudTs;
+
+    const origWindow = globalThis.window;
+    const replacedUrls = [];
+    globalThis.window = {
+      location: {
+        href: 'https://30cm.com/games/sudoku/?token=tok_fresh',
+        hostname: '30cm.com',
+      },
+      history: {
+        replaceState: (_s, _t, url) => replacedUrls.push(url),
+      },
+    };
+
+    try {
+      let postCalled = false;
+      const mockFetch = async (url, init = {}) => {
+        if (url.endsWith('/api/auth/me')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ id: 2, name: 'Bob', provider: 'github' }),
+          };
+        }
+        if (url.endsWith('/api/saves') && (!init.method || init.method === 'GET')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [{ id: 99, puzzle: cloudPuzzleObj, updated_at: olderCloudTs }],
+          };
+        }
+        if (url.endsWith('/api/saves') && init.method === 'POST') {
+          postCalled = true;
+          return { ok: true, status: 200, json: async () => ({}) };
+        }
+        return { ok: false, status: 404 };
+      };
+
+      const auth = createAuthStore({ storage, fetch: mockFetch, gameStore: store });
+      await auth.initAuthAndSync();
+
+      expect(replacedUrls).toEqual(['/games/sudoku/']);
+      expect(storage.getItem(TOKEN_STORAGE_KEY)).toBe('tok_fresh');
+      expect(postCalled).toBe(false);
+      expect(store.state.activeGame.level).toBe(2);
+      expect(store.getLocalUpdatedAt()).toBe(olderCloudTs);
+    } finally {
+      if (origWindow === undefined) {
+        delete globalThis.window;
+      } else {
+        globalThis.window = origWindow;
+      }
+    }
+  });
+
+  it('uses newer cloud save without overwriting it with older local data', async () => {
+    const storage = createMemoryStorage();
+    const store = createGameStore(storage);
+    store.startFixedLevel(1, 1);
+    const olderUpdatedAt = store.getLocalUpdatedAt() - 10000;
+    store.state.updatedAt = olderUpdatedAt;
+    store.state.activeGame.updatedAt = olderUpdatedAt;
+
+    const cloudStore = createGameStore(createMemoryStorage());
+    cloudStore.startFixedLevel(1, 1);
+    cloudStore.completeActiveGame(50);
+    cloudStore.startFixedLevel(1, 2);
+    const cloudPayload = cloudStore.exportCloudPayload();
+    const newerCloudTs = olderUpdatedAt + 50000;
+    const cloudPuzzleObj = cloudPayload.puzzle;
+    cloudPuzzleObj.updatedAt = newerCloudTs;
+    cloudPuzzleObj.activeGame.updatedAt = newerCloudTs;
+
+    storage.setItem(TOKEN_STORAGE_KEY, 'tok_abc');
+    let postCalled = false;
+    const mockFetch = async (url, init = {}) => {
+      if (url.endsWith('/api/auth/me')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ id: 2, name: 'Bob', provider: 'github' }),
+        };
+      }
+      if (url.endsWith('/api/saves') && (!init.method || init.method === 'GET')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [{ id: 99, puzzle: cloudPuzzleObj, updated_at: newerCloudTs }],
+        };
+      }
+      if (url.endsWith('/api/saves') && init.method === 'POST') {
+        postCalled = true;
+        return { ok: true, status: 200, json: async () => ({}) };
+      }
+      return { ok: false, status: 404 };
+    };
+
+    const auth = createAuthStore({ storage, fetch: mockFetch, gameStore: store });
+    await auth.initAuthAndSync();
+
+    expect(postCalled).toBe(false);
+    expect(store.state.activeGame.level).toBe(2);
+    expect(store.getLocalUpdatedAt()).toBe(newerCloudTs);
+  });
+
+  it('clears token and keeps guest sudoku_app_v1 intact on 401 response', async () => {
+    const storage = createMemoryStorage();
+    const store = createGameStore(storage);
+    store.startFixedLevel(1, 1);
+    storage.setItem(TOKEN_STORAGE_KEY, 'expired_tok');
+
+    const mockFetch = async () => ({ ok: false, status: 401 });
+    const auth = createAuthStore({ storage, fetch: mockFetch, gameStore: store });
+    const ok = await auth.initAuthAndSync();
+
+    expect(ok).toBe(false);
+    expect(storage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+    expect(auth.isLoggedIn()).toBe(false);
+    expect(storage.getItem(STORAGE_KEY)).toBeTruthy();
+    expect(store.state.activeGame).not.toBeNull();
+  });
+
+  it('debounces cloud auto-save by 2s and keeps pendingSync on network errors', async () => {
+    vi.useFakeTimers();
+    try {
+      const storage = createMemoryStorage();
+      const store = createGameStore(storage);
+      storage.setItem(TOKEN_STORAGE_KEY, 'tok_live');
+
+      let postCount = 0;
+      let shouldFail = true;
+      const mockFetch = async (url, init = {}) => {
+        if (url.endsWith('/api/auth/me')) {
+          return { ok: true, status: 200, json: async () => ({ id: 3, name: 'Carol' }) };
+        }
+        if (url.endsWith('/api/saves') && (!init.method || init.method === 'GET')) {
+          return { ok: true, status: 200, json: async () => [] };
+        }
+        if (url.endsWith('/api/saves') && init.method === 'POST') {
+          if (shouldFail) throw new Error('Network offline');
+          postCount++;
+          return { ok: true, status: 200, json: async () => ({}) };
+        }
+        return { ok: false, status: 500 };
+      };
+
+      const auth = createAuthStore({ storage, fetch: mockFetch, gameStore: store });
+      await auth.initAuthAndSync();
+
+      const active = store.startFixedLevel(1, 1);
+      // 2s debounce should not have fired yet
+      expect(postCount).toBe(0);
+      expect(auth.state.pendingSync).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(2000);
+      // First attempt failed silently, pendingSync remains true
+      expect(postCount).toBe(0);
+      expect(auth.state.pendingSync).toBe(true);
+
+      // Next change recovers when network is back
+      shouldFail = false;
+      store.saveActiveGameState(active.values, active.notes, 12);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(postCount).toBe(1);
+      expect(auth.state.pendingSync).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

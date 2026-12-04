@@ -56,14 +56,42 @@ function triggerHaptic() {
   }
 }
 
-function handlePressNormal(n) {
+function handlePressNormal(n, event) {
+
   triggerHaptic();
   emit('press-normal', n);
+  if (event?.currentTarget instanceof HTMLElement) {
+    event.currentTarget.blur();
+  }
 }
 
-function handlePressNote(n) {
+function handlePressNote(n, event) {
+
   triggerHaptic();
   emit('press-note', n);
+  if (event?.currentTarget instanceof HTMLElement) {
+    event.currentTarget.blur();
+  }
+}
+
+function getNormalButtonClass(n) {
+  const isCompletedDigit = props.remainingCounts[n] <= 0;
+  const isActive =
+    (props.isEditableSelected && props.selectedCellValue === n) ||
+    (!props.isEditableSelected && props.activeHighlightDigit === n);
+
+  if (isActive) {
+    return 'bg-light-primary-container border-light-primary text-light-on-primary-container active:scale-95 shadow-sm';
+  }
+  if (!isNormalEnabled(n)) {
+    return isCompletedDigit
+      ? 'bg-light-surface-container border-border-disabled text-white cursor-not-allowed'
+      : 'bg-light-surface-container-lowest border-border-disabled text-light-outline/50 opacity-55 cursor-not-allowed';
+  }
+  if (isCompletedDigit) {
+    return 'bg-light-surface-container border-border-default text-white active:scale-95';
+  }
+  return 'bg-light-surface-container-lowest border-border-default text-light-on-surface keypad-btn-hover active:bg-light-surface-container active:scale-95';
 }
 </script>
 
@@ -72,13 +100,7 @@ function handlePressNote(n) {
     <!-- Left 3x3: Confirm number keypad -->
     <div class="bg-light-surface-container-low rounded-md p-xs border border-border-default">
       <div id="numpad-normal" class="grid grid-cols-3 gap-xs" role="group" aria-label="填数键盘 1 到 9">
-        <button v-for="n in 9" :key="`normal-${n}`" type="button" :disabled="!isNormalEnabled(n)" :aria-label="`填入或高亮数字 ${n}`" class="aspect-square w-full flex items-center justify-center rounded-sm border transition-all duration-tap-feedback ease-tap-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline" :class="[
-          !isNormalEnabled(n)
-            ? 'bg-light-surface-container-lowest border-border-disabled text-light-outline/50 opacity-55 cursor-not-allowed'
-            : (isEditableSelected && selectedCellValue === n) || (!isEditableSelected && activeHighlightDigit === n)
-              ? 'bg-light-primary-container border-light-primary text-light-on-primary-container active:scale-95 shadow-sm'
-              : 'bg-light-surface-container-lowest border-border-default text-light-on-surface hover:bg-light-surface-container active:scale-95',
-        ]" @click="handlePressNormal(n)">
+        <button v-for="n in 9" :key="`normal-${n}`" type="button" :disabled="!isNormalEnabled(n)" :aria-label="`填入或高亮数字 ${n}`" class="aspect-square w-full flex items-center justify-center rounded-sm border transition-all duration-tap-feedback ease-tap-feedback focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-outline" :class="getNormalButtonClass(n)" @click="handlePressNormal(n, $event)">
           <span class="font-headline text-headline-md leading-none tabular-nums">{{ n }}</span>
         </button>
       </div>
@@ -92,8 +114,8 @@ function handlePressNote(n) {
             ? 'bg-light-surface-container-lowest border-border-disabled text-light-outline/50 opacity-45 cursor-not-allowed'
             : hasNote(n)
               ? 'bg-accent-container/80 border-accent/60 text-on-accent-container active:scale-95'
-              : 'bg-light-surface-container-lowest border-border-default text-on-accent-container hover:bg-accent-container/40 active:scale-95',
-        ]" @click="handlePressNote(n)">
+              : 'bg-light-surface-container-lowest border-border-default text-on-accent-container keypad-note-hover active:bg-accent-container/40 active:scale-95',
+        ]" @click="handlePressNote(n, $event)">
           <span class="font-sudoku text-headline-md leading-none tabular-nums">{{ CIRCLED_DIGITS[n - 1] }}</span>
         </button>
       </div>

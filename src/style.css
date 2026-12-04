@@ -159,6 +159,15 @@
   padding: 0.4vw;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .keypad-btn-hover:hover {
+    background-color: var(--bg-surface-container);
+  }
+  .keypad-note-hover:hover {
+    background-color: color-mix(in srgb, var(--color-accent-container) 40%, transparent);
+  }
+}
+
 input[type="range" i]::-webkit-slider-runnable-track {
   background-color: #f1f1f1;
   border-radius: 10px;
@@ -166,4 +175,8 @@ input[type="range" i]::-webkit-slider-runnable-track {
 
 input[type="range" i]::-webkit-slider-thumb {
   transform: scale(1.6);
+}
+
+button {
+  user-select: none;
 }

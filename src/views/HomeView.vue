@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AppIcon from '../components/AppIcon.vue';
 import { computeGameProgress, formatTime } from '../store/gameStore.js';
 
@@ -7,6 +7,10 @@ const props = defineProps({
   store: {
     type: Object,
     required: true,
+  },
+  authStore: {
+    type: Object,
+    default: null,
   },
   generatingRandom: {
     type: Boolean,
@@ -17,6 +21,24 @@ const props = defineProps({
 const emit = defineEmits(['open-settings', 'continue-game', 'start-level', 'start-random']);
 
 const activeStar = ref(props.store.getDefaultSelectedStar());
+const avatarLoadError = ref(false);
+
+const authUser = computed(() => props.authStore?.state?.user || null);
+const isAuthLoading = computed(() => Boolean(props.authStore?.state?.isLoading && !authUser.value));
+
+watch(
+  () => props.store.cloudAppliedCount?.value,
+  () => {
+    activeStar.value = props.store.getDefaultSelectedStar();
+  }
+);
+
+watch(
+  () => authUser.value?.avatar_url,
+  () => {
+    avatarLoadError.value = false;
+  }
+);
 
 const activeGame = computed(() => props.store.state.activeGame);
 const recommended = computed(() => props.store.getNextRecommendedLevel());
@@ -136,6 +158,8 @@ function handleRandomClick() {
 
     <!-- Main Content -->
     <main class="flex-1 flex flex-col justify-start gap-md">
+
+
       <!-- Continue Current / Next Recommended Game Card -->
       <article class="bg-light-surface-container-lowest rounded-xl p-md border border-border-default shadow-card flex flex-col gap-sm">
         <div class="flex flex-col gap-xs">
@@ -232,6 +256,54 @@ function handleRandomClick() {
             · 最佳 {{ formatTime(randomStats.bestTime) }}
           </template>
         </p>
+      </section>
+      <!-- Account / Cloud Sync Bar -->
+      <section v-if="authStore" aria-label="账号与云存档" class="mt-xs flex flex-col gap-lg mt-lg">
+        <div v-if="authUser" class="bg-light-surface-container-lowest rounded-full px-md py-xs border border-border-default shadow-sm flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-sm min-w-0">
+            <img v-if="authUser.avatar_url && !avatarLoadError" :src="authUser.avatar_url" :alt="authUser.name || '用户头像'" class="w-8 h-8 rounded-full object-cover border border-border-default shrink-0" referrerpolicy="no-referrer" @error="avatarLoadError = true" />
+            <span v-else class="w-8 h-8 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center shrink-0">
+              {{ (authUser.name || authUser.email || 'U').slice(0, 1).toUpperCase() }}
+            </span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-label text-label-md text-light-on-surface truncate">
+                {{ authUser.name || authUser.email || '已登录用户' }}
+              </span>
+              <span class="font-body text-[11px] leading-tight text-light-on-surface-variant">
+                {{ authStore.state.isSyncing ? '正在同步云存档...' : '已开启云存档同步' }}
+              </span>
+            </div>
+          </div>
+
+          <button id="btn-logout" type="button" class="inline-flex items-center gap-1 px-md py-xs rounded-full bg-light-surface-container-low border border-border-default text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface active:scale-95 transition-transform duration-tap-feedback shrink-0" @click="authStore.logout()">
+            <AppIcon name="logout" size-class="w-3.5 h-3.5" />
+            <span class="font-label text-label-sm">退出</span>
+          </button>
+        </div>
+
+        <div v-else-if="isAuthLoading" class="flex items-center justify-center py-xs">
+          <span class="font-body text-label-sm text-light-on-surface-variant">正在同步云端账号...</span>
+        </div>
+
+        <template v-else>
+          <div class="flex items-center gap-sm">
+            <span class="flex-1 h-px bg-border-default" aria-hidden="true" />
+            <span class="font-body text-label-sm text-light-on-surface-variant shrink-0">登录同步关卡进度</span>
+            <span class="flex-1 h-px bg-border-default" aria-hidden="true" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-sm">
+            <button id="btn-login-google" type="button" class="inline-flex items-center justify-center gap-xs py-sm px-md rounded-full bg-light-surface-container-lowest border border-border-default shadow-sm text-light-on-surface hover:bg-light-surface-container-low active:scale-95 transition-transform duration-tap-feedback" @click="authStore.loginWithGoogle()">
+              <AppIcon name="google" size-class="w-4 h-4 shrink-0" />
+              <span class="font-label text-label-md truncate">Google 登录</span>
+            </button>
+
+            <button id="btn-login-github" type="button" class="inline-flex items-center justify-center gap-xs py-sm px-md rounded-full bg-light-surface-container-lowest border border-border-default shadow-sm text-light-on-surface hover:bg-light-surface-container-low active:scale-95 transition-transform duration-tap-feedback" @click="authStore.loginWithGithub()">
+              <AppIcon name="github" size-class="w-4 h-4 shrink-0" />
+              <span class="font-label text-label-md truncate">GitHub 登录</span>
+            </button>
+          </div>
+        </template>
       </section>
     </main>
   </div>

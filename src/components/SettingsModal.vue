@@ -14,9 +14,13 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  user: {
+    type: Object,
+    default: null,
+  },
 });
 
-const emit = defineEmits(['close', 'update:hueRotate', 'restart']);
+const emit = defineEmits(['close', 'update:hueRotate', 'restart', 'logout']);
 
 const presets = [
   { label: '暖棕', deg: 0 },
@@ -71,6 +75,19 @@ const presets = [
           <button type="button" class="w-full inline-flex items-center justify-center gap-xs py-sm px-lg rounded-full bg-light-surface-container-low border border-border-default text-light-on-surface hover:bg-light-surface-container active:scale-95 transition-transform duration-tap-feedback" @click="emit('restart')">
             <AppIcon name="refresh" size-class="w-4 h-4" />
             <span class="font-label text-label-lg">重新开始本局</span>
+          </button>
+        </section>
+
+        <!-- Account Actions -->
+        <section v-if="user" class="flex flex-col gap-sm">
+          <button
+            id="btn-settings-logout"
+            type="button"
+            class="w-full inline-flex items-center justify-center gap-xs py-sm px-lg rounded-full bg-light-surface-container-low border border-border-default text-light-on-surface hover:bg-light-surface-container active:scale-95 transition-transform duration-tap-feedback"
+            @click="emit('logout')"
+          >
+            <AppIcon name="logout" size-class="w-4 h-4" />
+            <span class="font-label text-label-lg">退出登录</span>
           </button>
         </section>
 

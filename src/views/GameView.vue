@@ -12,6 +12,7 @@ import {
   isBoardSolved,
 } from '../core/sudokuEngine.js';
 import { formatTime } from '../store/gameStore.js';
+import { authStore } from '../store/authStore.js';
 
 const props = defineProps({
   store: {
@@ -58,10 +59,9 @@ function loadFromActiveGame() {
 }
 
 watch(
-  () => game.value?.updatedAt,
-  (newVal, oldVal) => {
-    // Only reset local editing buffers if a brand new game was loaded (e.g. restart or next level)
-    if (game.value && newVal !== oldVal && values.value.length === 0) {
+  [() => game.value?.id, () => props.store.cloudAppliedCount?.value],
+  ([newId, newCloudCount], [oldId, oldCloudCount]) => {
+    if (game.value && ((newId && newId !== oldId) || newCloudCount !== oldCloudCount)) {
       loadFromActiveGame();
     }
   }
@@ -69,9 +69,9 @@ watch(
 
 loadFromActiveGame();
 
-function syncToStore() {
+function syncToStore(syncCloud = true) {
   if (victoryOpen.value) return;
-  props.store.saveActiveGameState(values.value, notes.value, secondsElapsed.value);
+  props.store.saveActiveGameState(values.value, notes.value, secondsElapsed.value, { syncCloud });
 }
 
 function makeSnapshot() {
@@ -364,7 +364,17 @@ let timerId = null;
 
 function handleVisibilityChange() {
   if (document.hidden) {
-    syncToStore();
+    syncToStore(false);
+    if (authStore.isLoggedIn()) {
+      authStore.flushCloudSave({ keepalive: true });
+    }
+  }
+}
+
+function handleBeforeUnload() {
+  syncToStore(false);
+  if (authStore.isLoggedIn()) {
+    authStore.flushCloudSave({ keepalive: true });
   }
 }
 
@@ -384,13 +394,14 @@ function handleBackgroundClick(e) {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);
+  window.addEventListener('beforeunload', handleBeforeUnload);
   document.addEventListener('click', handleBackgroundClick);
   document.addEventListener('visibilitychange', handleVisibilityChange);
   timerId = window.setInterval(() => {
     if (!props.isPaused && !victoryOpen.value && !document.hidden && game.value) {
       secondsElapsed.value += 1;
       if (secondsElapsed.value % 5 === 0) {
-        syncToStore();
+        syncToStore(false);
       }
     }
   }, 1000);
@@ -398,10 +409,11 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown);
+  window.removeEventListener('beforeunload', handleBeforeUnload);
   document.removeEventListener('click', handleBackgroundClick);
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   if (timerId !== null) window.clearInterval(timerId);
-  syncToStore();
+  syncToStore(false);
 });
 </script>
 
