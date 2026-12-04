@@ -12,12 +12,18 @@ const isGeneratingRandom = ref(false);
 const gameViewRef = ref(null);
 
 function handleGlobalVisibilityChange() {
-  if (document.hidden && authStore.isLoggedIn() && authStore.state.pendingSync) {
-    authStore.flushCloudSave({ keepalive: true });
+  if (!authStore.isLoggedIn()) return;
+  if (document.hidden) {
+    if (currentView.value !== 'game' && authStore.state.pendingSync) {
+      authStore.flushCloudSave({ keepalive: true });
+    }
+  } else {
+    authStore.pullLatestFromCloud();
   }
 }
 
 function handleGlobalBeforeUnload() {
+  if (currentView.value === 'game') return;
   if (authStore.isLoggedIn() && authStore.state.pendingSync) {
     authStore.flushCloudSave({ keepalive: true });
   }

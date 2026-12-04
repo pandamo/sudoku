@@ -9,6 +9,32 @@ for (let d = 1; d <= 9; d++) {
   BIT_TO_DIGIT[1 << d] = d;
 }
 
+const UNITS = (() => {
+  const list = [];
+  for (let r = 0; r < 9; r++) {
+    list.push(Array.from({ length: 9 }, (_, c) => [r, c]));
+  }
+  for (let c = 0; c < 9; c++) {
+    list.push(Array.from({ length: 9 }, (_, r) => [r, c]));
+  }
+  for (let br = 0; br < 3; br++) {
+    for (let bc = 0; bc < 3; bc++) {
+      const cells = [];
+      for (let dr = 0; dr < 3; dr++) {
+        for (let dc = 0; dc < 3; dc++) {
+          cells.push([br * 3 + dr, bc * 3 + dc]);
+        }
+      }
+      list.push(cells);
+    }
+  }
+  return list;
+})();
+
+function bitIndex(singleBitMask) {
+  return 31 - Math.clz32(singleBitMask);
+}
+
 export function createSeededRng(seed) {
   let state = seed >>> 0;
   return function next() {
@@ -340,25 +366,6 @@ export function evaluateDifficulty(board) {
 
   recomputeCands();
 
-  const units = [];
-  for (let r = 0; r < 9; r++) {
-    units.push(Array.from({ length: 9 }, (_, c) => [r, c]));
-  }
-  for (let c = 0; c < 9; c++) {
-    units.push(Array.from({ length: 9 }, (_, r) => [r, c]));
-  }
-  for (let br = 0; br < 3; br++) {
-    for (let bc = 0; bc < 3; bc++) {
-      const cells = [];
-      for (let dr = 0; dr < 3; dr++) {
-        for (let dc = 0; dc < 3; dc++) {
-          cells.push([br * 3 + dr, bc * 3 + dc]);
-        }
-      }
-      units.push(cells);
-    }
-  }
-
   let maxLevel = 1;
   let steps = 0;
 
@@ -376,8 +383,9 @@ export function evaluateDifficulty(board) {
     // Level 1: Naked Single
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
-        if (grid[r][c] === 0 && popcount(cands[r][c]) === 1) {
-          const d = maskToDigits(cands[r][c])[0];
+        const m = cands[r][c];
+        if (grid[r][c] === 0 && m !== 0 && (m & (m - 1)) === 0) {
+          const d = BIT_TO_DIGIT[m];
           placeDigit(r, c, d);
           progressed = true;
           steps++;
@@ -387,7 +395,7 @@ export function evaluateDifficulty(board) {
     if (progressed) continue;
 
     // Level 2: Hidden Single
-    for (const unit of units) {
+    for (const unit of UNITS) {
       for (let d = 1; d <= 9; d++) {
         const bit = 1 << d;
         let spot = null;
@@ -429,8 +437,8 @@ export function evaluateDifficulty(board) {
               }
             }
           }
-          if (cnt >= 2 && popcount(rowMask) === 1) {
-            const targetR = Math.round(Math.log2(rowMask));
+          if (cnt >= 2 && (rowMask & (rowMask - 1)) === 0) {
+            const targetR = bitIndex(rowMask);
             for (let c = 0; c < 9; c++) {
               if (Math.floor(c / 3) !== bc && (cands[targetR][c] & bit)) {
                 cands[targetR][c] &= ~bit;
@@ -439,8 +447,8 @@ export function evaluateDifficulty(board) {
               }
             }
           }
-          if (cnt >= 2 && popcount(colMask) === 1) {
-            const targetC = Math.round(Math.log2(colMask));
+          if (cnt >= 2 && (colMask & (colMask - 1)) === 0) {
+            const targetC = bitIndex(colMask);
             for (let r = 0; r < 9; r++) {
               if (Math.floor(r / 3) !== br && (cands[r][targetC] & bit)) {
                 cands[r][targetC] &= ~bit;
@@ -454,7 +462,7 @@ export function evaluateDifficulty(board) {
     }
 
     // Naked Pairs in units
-    for (const unit of units) {
+    for (const unit of UNITS) {
       const pairs = new Map();
       for (let i = 0; i < unit.length; i++) {
         const [r, c] = unit[i];
@@ -491,8 +499,8 @@ export function evaluateDifficulty(board) {
             cnt++;
           }
         }
-        if (cnt >= 2 && popcount(boxColMask) === 1) {
-          const targetBc = Math.round(Math.log2(boxColMask));
+        if (cnt >= 2 && (boxColMask & (boxColMask - 1)) === 0) {
+          const targetBc = bitIndex(boxColMask);
           const br = Math.floor(r / 3);
           for (let dr = 0; dr < 3; dr++) {
             const rr = br * 3 + dr;
@@ -517,8 +525,8 @@ export function evaluateDifficulty(board) {
             cnt++;
           }
         }
-        if (cnt >= 2 && popcount(boxRowMask) === 1) {
-          const targetBr = Math.round(Math.log2(boxRowMask));
+        if (cnt >= 2 && (boxRowMask & (boxRowMask - 1)) === 0) {
+          const targetBr = bitIndex(boxRowMask);
           const bc = Math.floor(c / 3);
           for (let dr = 0; dr < 3; dr++) {
             const rr = targetBr * 3 + dr;
@@ -538,7 +546,7 @@ export function evaluateDifficulty(board) {
     if (progressed) continue;
 
     // Level 4: Hidden Pairs, Naked Triples & X-Wing (rows + cols)
-    for (const unit of units) {
+    for (const unit of UNITS) {
       const digitCells = Array.from({ length: 10 }, () => []);
       for (let i = 0; i < unit.length; i++) {
         const [r, c] = unit[i];
@@ -570,7 +578,7 @@ export function evaluateDifficulty(board) {
     }
 
     // Naked Triples in units
-    for (const unit of units) {
+    for (const unit of UNITS) {
       const tripleCands = [];
       for (let i = 0; i < unit.length; i++) {
         const [r, c] = unit[i];

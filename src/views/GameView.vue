@@ -10,6 +10,7 @@ import {
   computeAllCandidates,
   getValidCandidates,
   isBoardSolved,
+  solveBoard,
 } from '../core/sudokuEngine.js';
 import { formatTime } from '../store/gameStore.js';
 import { authStore } from '../store/authStore.js';
@@ -29,6 +30,8 @@ const emit = defineEmits(['open-settings', 'go-home']);
 
 const game = computed(() => props.store.state.activeGame);
 
+const MAX_HISTORY_STEPS = 200;
+
 const values = ref([]);
 const notes = ref([]);
 const secondsElapsed = ref(0);
@@ -36,6 +39,9 @@ const selected = ref(null);
 const highlightedDigit = ref(0);
 const undoStack = ref([]);
 const redoStack = ref([]);
+const errorCells = ref(new Set());
+const checkOkFlash = ref(false);
+const isStartingNext = ref(false);
 const victoryOpen = ref(false);
 const victoryMeta = ref({
   mode: 'level',
@@ -43,6 +49,34 @@ const victoryMeta = ref({
   level: 1,
   elapsedSeconds: 0,
   result: { isNewBest: false, unlockedRandom: false, unlockedNextStar: null },
+});
+
+let checkFlashTimer = null;
+
+function clearCheckFeedback() {
+  if (checkFlashTimer !== null) {
+    window.clearTimeout(checkFlashTimer);
+    checkFlashTimer = null;
+  }
+  checkOkFlash.value = false;
+  if (errorCells.value.size > 0) {
+    errorCells.value = new Set();
+  }
+}
+
+function clearCellError(r, c) {
+  const key = `${r}-${c}`;
+  if (errorCells.value.has(key)) {
+    const next = new Set(errorCells.value);
+    next.delete(key);
+    errorCells.value = next;
+  }
+}
+
+const checkState = computed(() => {
+  if (errorCells.value.size > 0) return 'error';
+  if (checkOkFlash.value) return 'ok';
+  return 'idle';
 });
 
 function loadFromActiveGame() {
@@ -55,6 +89,7 @@ function loadFromActiveGame() {
   highlightedDigit.value = 0;
   undoStack.value = [];
   redoStack.value = [];
+  clearCheckFeedback();
   victoryOpen.value = false;
 }
 
@@ -83,12 +118,16 @@ function makeSnapshot() {
 
 function pushHistory() {
   undoStack.value.push(makeSnapshot());
+  if (undoStack.value.length > MAX_HISTORY_STEPS) {
+    undoStack.value.shift();
+  }
   redoStack.value = [];
 }
 
 function restoreSnapshot(snap) {
   values.value = cloneBoard(snap.values);
   notes.value = snap.notes.map((row) => row.map((cell) => [...cell]));
+  clearCheckFeedback();
   syncToStore();
 }
 
@@ -175,6 +214,7 @@ function checkAndHandleVictory() {
   const g = game.value;
   if (!g) return;
 
+  clearCheckFeedback();
   const meta = {
     mode: g.mode,
     star: g.star,
@@ -197,6 +237,7 @@ function handlePressNormal(n) {
     if (current !== n && !valid.has(n)) return;
 
     pushHistory();
+    clearCellError(r, c);
     if (current === n) {
       values.value[r][c] = 0;
     } else {
@@ -222,6 +263,7 @@ function handlePressNote(n) {
   if (!valid.has(n)) return;
 
   pushHistory();
+  clearCellError(r, c);
   values.value[r][c] = 0;
   const currentNotes = notes.value[r][c];
   if (currentNotes.includes(n)) {
@@ -280,23 +322,65 @@ function handleHint() {
   syncToStore();
 }
 
+function handleCheckErrors() {
+  if (!game.value || victoryOpen.value) return;
+  const g = game.value;
+  const solution =
+    Array.isArray(g.solution) && g.solution.length === 9 ? g.solution : solveBoard(g.givens);
+  if (!solution) return;
+
+  const wrong = new Set();
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (g.givens[r][c] === 0 && values.value[r][c] !== 0 && values.value[r][c] !== solution[r][c]) {
+        wrong.add(`${r}-${c}`);
+      }
+    }
+  }
+
+  if (checkFlashTimer !== null) {
+    window.clearTimeout(checkFlashTimer);
+    checkFlashTimer = null;
+  }
+
+  errorCells.value = wrong;
+  if (wrong.size === 0) {
+    checkOkFlash.value = true;
+    checkFlashTimer = window.setTimeout(() => {
+      checkOkFlash.value = false;
+      checkFlashTimer = null;
+    }, 1200);
+  } else {
+    checkOkFlash.value = false;
+  }
+}
+
 function handleGoHome() {
   syncToStore();
   emit('go-home');
 }
 
-function handleVictoryNext() {
+async function handleVictoryNext() {
+  if (isStartingNext.value) return;
   const meta = victoryMeta.value;
-  if (meta.mode === 'random') {
-    props.store.startRandomLevel(meta.star);
-  } else if (meta.level < 9) {
-    props.store.startFixedLevel(meta.star, meta.level + 1);
-  } else if (meta.star < 5) {
-    props.store.startFixedLevel(meta.star + 1, 1);
-  } else {
-    props.store.startRandomLevel(meta.star);
+  isStartingNext.value = true;
+  try {
+    let started = null;
+    if (meta.mode === 'random') {
+      started = await props.store.startRandomLevel(meta.star);
+    } else if (meta.level < 9) {
+      started = props.store.startFixedLevel(meta.star, meta.level + 1);
+    } else if (meta.star < 5) {
+      started = props.store.startFixedLevel(meta.star + 1, 1);
+    } else {
+      started = await props.store.startRandomLevel(meta.star);
+    }
+    if (started) {
+      loadFromActiveGame();
+    }
+  } finally {
+    isStartingNext.value = false;
   }
-  loadFromActiveGame();
 }
 
 function handleVictoryHome() {
@@ -341,6 +425,7 @@ function handleKeydown(e) {
     const { r, c } = selected.value;
     if (values.value[r][c] !== 0 || notes.value[r][c].length > 0) {
       pushHistory();
+      clearCellError(r, c);
       values.value[r][c] = 0;
       notes.value[r][c] = [];
       syncToStore();
@@ -400,7 +485,11 @@ onMounted(() => {
   timerId = window.setInterval(() => {
     if (!props.isPaused && !victoryOpen.value && !document.hidden && game.value) {
       secondsElapsed.value += 1;
-      if (secondsElapsed.value % 5 === 0) {
+      if (typeof props.store.updateActiveElapsedSeconds === 'function') {
+        props.store.updateActiveElapsedSeconds(secondsElapsed.value, {
+          persistNow: secondsElapsed.value % 15 === 0,
+        });
+      } else if (secondsElapsed.value % 15 === 0) {
         syncToStore(false);
       }
     }
@@ -413,6 +502,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', handleBackgroundClick);
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   if (timerId !== null) window.clearInterval(timerId);
+  if (checkFlashTimer !== null) window.clearTimeout(checkFlashTimer);
   syncToStore(false);
 });
 </script>
@@ -441,16 +531,16 @@ onBeforeUnmount(() => {
 
     <!-- Primary Focal Point: Elevated 9x9 Sudoku Board -->
     <main class="flex-1 flex flex-col justify-center items-center min-h-0">
-      <SudokuBoard v-if="values.length" class="w-full max-w-[min(100%,calc(100dvh-290px))]" :givens="game ? game.givens : values" :values="values" :notes="notes" :selected="selected" :active-highlight-digit="activeHighlightDigit" @select-cell="handleSelectCell" />
+      <SudokuBoard v-if="values.length" class="w-full max-w-[min(100%,calc(100dvh-290px))]" :givens="game ? game.givens : values" :values="values" :notes="notes" :selected="selected" :active-highlight-digit="activeHighlightDigit" :error-cells="errorCells" @select-cell="handleSelectCell" />
     </main>
 
     <!-- Floating Modular Control Dock -->
     <section aria-label="操作控制区" class="bg-light-surface-container-lowest mb-5 rounded-xl p-sm border border-border-default shadow-card flex flex-col gap-sm">
       <DualKeypad :remaining-counts="remainingCounts" :valid-candidates="validCandidatesForSelected" :selected-cell-notes="selectedCellNotes" :selected-cell-value="selectedCellValue" :is-editable-selected="isEditableSelected" :active-highlight-digit="activeHighlightDigit" @press-normal="handlePressNormal" @press-note="handlePressNote" />
 
-      <GameToolbar :can-undo="undoStack.length > 0" :can-redo="redoStack.length > 0" @undo="handleUndo" @redo="handleRedo" @hint="handleHint" @settings="emit('open-settings')" @home="handleGoHome" />
+      <GameToolbar :can-undo="undoStack.length > 0" :can-redo="redoStack.length > 0" :check-state="checkState" @undo="handleUndo" @redo="handleRedo" @hint="handleHint" @check="handleCheckErrors" @settings="emit('open-settings')" @home="handleGoHome" />
     </section>
 
-    <VictoryModal :open="victoryOpen" :mode="victoryMeta.mode" :star="victoryMeta.star" :level="victoryMeta.level" :elapsed-seconds="victoryMeta.elapsedSeconds" :result="victoryMeta.result" :hue-rotate="props.store.state.settings.hueRotate" @next="handleVictoryNext" @home="handleVictoryHome" />
+    <VictoryModal :open="victoryOpen" :mode="victoryMeta.mode" :star="victoryMeta.star" :level="victoryMeta.level" :elapsed-seconds="victoryMeta.elapsedSeconds" :result="victoryMeta.result" :loading-next="isStartingNext" @next="handleVictoryNext" @home="handleVictoryHome" />
   </div>
 </template>

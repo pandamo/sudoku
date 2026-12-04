@@ -257,6 +257,22 @@ defineProps({
     <polyline points="20 6 9 17 4 12" />
   </svg>
 
+  <!-- Check Circle / Verify -->
+  <svg
+    v-else-if="name === 'check-circle'"
+    :class="sizeClass"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+
   <!-- Star -->
   <svg
     v-else-if="name === 'star'"

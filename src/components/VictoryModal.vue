@@ -27,6 +27,10 @@ defineProps({
     type: Object,
     default: () => ({ isNewBest: false, unlockedRandom: false, unlockedNextStar: null }),
   },
+  loadingNext: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const emit = defineEmits(['next', 'home']);
@@ -87,17 +91,20 @@ const emit = defineEmits(['next', 'home']);
         <button
           id="btn-victory-next"
           type="button"
-          class="w-full py-sm px-xl rounded-full border border-transparent bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95 active:scale-95 transition-transform duration-tap-feedback"
+          :disabled="loadingNext"
+          class="w-full py-sm px-xl rounded-full border border-transparent bg-light-primary text-light-on-primary font-label text-label-lg shadow-sm hover:opacity-95 active:scale-95 transition-transform duration-tap-feedback disabled:opacity-65 disabled:cursor-not-allowed"
           @click="emit('next')"
         >
           {{
-            mode === 'random'
-              ? `再来一局（${star}星随机关）`
-              : level < 9
-                ? '下一关'
-                : star < 5
-                  ? `进入 ${star + 1}星 第1关`
-                  : `挑战 ${star}星随机关`
+            loadingNext
+              ? `正在生成${star}星随机关...`
+              : mode === 'random'
+                ? `再来一局（${star}星随机关）`
+                : level < 9
+                  ? '下一关'
+                  : star < 5
+                    ? `进入 ${star + 1}星 第1关`
+                    : `挑战 ${star}星随机关`
           }}
         </button>
 

@@ -40,6 +40,19 @@ watch(
   }
 );
 
+watch(
+  [activeStar, () => props.store.isRandomUnlocked(activeStar.value)],
+  ([star, unlocked]) => {
+    if (!unlocked || typeof props.store.prefetchRandomPuzzle !== 'function') return;
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => props.store.prefetchRandomPuzzle(star));
+    } else {
+      setTimeout(() => props.store.prefetchRandomPuzzle(star), 150);
+    }
+  },
+  { immediate: true }
+);
+
 const activeGame = computed(() => props.store.state.activeGame);
 const recommended = computed(() => props.store.getNextRecommendedLevel());
 
@@ -258,7 +271,7 @@ function handleRandomClick() {
         </p>
       </section>
       <!-- Account / Cloud Sync Bar -->
-      <section v-if="authStore" aria-label="账号与云存档" class="mt-xs flex flex-col gap-lg mt-lg">
+      <section v-if="authStore" aria-label="账号与云存档" class="flex flex-col gap-lg mt-lg">
         <div v-if="authUser" class="bg-light-surface-container-lowest rounded-full px-md py-xs border border-border-default shadow-sm flex items-center justify-between gap-sm">
           <div class="flex items-center gap-sm min-w-0">
             <img v-if="authUser.avatar_url && !avatarLoadError" :src="authUser.avatar_url" :alt="authUser.name || '用户头像'" class="w-8 h-8 rounded-full object-cover border border-border-default shrink-0" referrerpolicy="no-referrer" @error="avatarLoadError = true" />
